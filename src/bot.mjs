@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
   ODAMLAR, EGA, SOAT_BOSHI, SOAT_OXIRI, toshkentVaqti, eslatmaKaliti, egami, odamIndeksi,
-  eslatmaMatni, xabarMatni, tugmalar, bosilganIndeks, buyruq,
+  eslatmaMatni, xabarMatni, tugmalar, bosilganIndeks, buyruq, xabardanTiklash, xotiraMatni, xotiraOqi,
 } from './core.mjs';
 
 const SAQLASH_KUN = 3;
@@ -45,6 +45,67 @@ export function faylOmbor(fayl, boshlangich = boshHolat) {
   };
 }
 
+// Bepul server uchun ombor: holat egasi chatidagi qadalgan 📌 xabarda.
+// Ishga tushishda: BOSH_CHATLAR (boshlang'ich) + 📌 xabardagi (yangiroq) birlashtiriladi.
+export async function telegramOmbor(api, boshlangich, log = console) {
+  const bosh = boshlangich();
+  const egaChat = bosh.chatlar[kalitU(EGA_INDEKS)];
+  if (!egaChat) throw new Error("BOSH_CHATLAR da ega yo'q — xotira saqlanadigan chat noma'lum");
+
+  let xotiraId = null;
+  let oxirgiMatn = null;
+  let holat = bosh;
+  try {
+    const chat = await api('getChat', { chat_id: egaChat });
+    const p = chat.pinned_message;
+    const oqilgan = p?.from?.is_bot ? xotiraOqi(p.text) : null;
+    if (oqilgan) {
+      xotiraId = p.message_id;
+      oxirgiMatn = p.text;
+      holat = {
+        ...bosh,
+        chatlar: { ...bosh.chatlar, ...oqilgan.chatlar },
+        egaId: oqilgan.egaId ?? bosh.egaId,
+        oxirgiKalit: oqilgan.oxirgiKalit,
+      };
+    }
+  } catch (e) {
+    log.error(`[xato] 📌 xotira o'qilmadi, BOSH_CHATLAR ishlatiladi: ${e.message}`);
+  }
+
+  let navbat = Promise.resolve();
+  async function yozish(h) {
+    const matn = xotiraMatni(h);
+    if (matn === oxirgiMatn) return;
+    if (xotiraId) {
+      try {
+        await api('editMessageText', { chat_id: egaChat, message_id: xotiraId, text: matn });
+        oxirgiMatn = matn;
+        return;
+      } catch (e) {
+        if (String(e.description).includes('message is not modified')) { oxirgiMatn = matn; return; }
+        if (!String(e.description).includes('not found')) throw e;
+        xotiraId = null; // egasi o'chirib yuborgan — yangisi yaratiladi
+      }
+    }
+    const msg = await api('sendMessage', { chat_id: egaChat, text: matn, disable_notification: true });
+    await api('pinChatMessage', { chat_id: egaChat, message_id: msg.message_id, disable_notification: true });
+    xotiraId = msg.message_id;
+    oxirgiMatn = matn;
+  }
+
+  return {
+    oqi: () => holat,
+    // ketma-ket: bir vaqtda ikki tahrir to'qnashmasin; nusxa olinadi — keyingi o'zgarishlar aralashmasin
+    yoz(h) {
+      const nusxa = { chatlar: { ...h.chatlar }, egaId: h.egaId, oxirgiKalit: h.oxirgiKalit };
+      const r = navbat.then(() => yozish(nusxa));
+      navbat = r.catch(() => {});
+      return r;
+    },
+  };
+}
+
 // ---------- Telegram API ----------
 // Tarmoq xatosida (internet uzilishi, javobsiz kutish) 3 marta urinadi; Telegram rad etsa (ok:false) — qayta urinmaydi.
 export function telegramApi(token, fetchFn = fetch, { urinish = 3, oraliqMs = 2000, kutishMs = 40_000 } = {}) {
@@ -80,7 +141,11 @@ export function telegramApi(token, fetchFn = fetch, { urinish = 3, oraliqMs = 20
 // Ega (Fayzulla) har soat nazorat xabarini oladi va tugmalar bilan belgilaydi.
 export function botYarat({ api, ombor, hozir = () => new Date(), log = console }) {
   let holat = ombor.oqi();
-  const saqla = () => ombor.yoz(holat);
+  // ombor sinxron (fayl) yoki asinxron (Telegram 📌) bo'lishi mumkin; asinxron xato jurnalga, ish to'xtamaydi
+  const saqla = () => {
+    const r = ombor.yoz(holat);
+    if (r && typeof r.catch === 'function') r.catch((e) => log.error(`[xato] xotira saqlanmadi: ${e.message}`));
+  };
   const egaChat = () => holat.chatlar[kalitU(EGA_INDEKS)] ?? null;
 
   function eskilarniTozala() {
@@ -180,7 +245,12 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console }
       .catch((e) => { if (!String(e.description).includes('query is too old')) throw e; });
     if (!egami(q.from, holat.egaId)) return javob('Faqat Fayzulla belgilaydi');
     const i = bosilganIndeks(q.data);
-    const x = q.message && holat.xabarlar[q.message.message_id];
+    let x = q.message && holat.xabarlar[q.message.message_id];
+    if (!x && q.message) {
+      // server qayta yongan — holat xabarning o'z matni va tugmalaridan tiklanadi
+      const t = xabardanTiklash(q.message);
+      if (t) x = holat.xabarlar[q.message.message_id] = { ...t, vaqt: hozir().getTime() };
+    }
     if (i === null || !x) return javob('Bu eslatma eskirgan');
 
     x.belgi[i] = !x.belgi[i];
@@ -247,25 +317,47 @@ async function main() {
     process.exit(1);
   }
   const api = telegramApi(token);
-  const men = await api('getMe');
-  console.log(`[ishga tushdi] @${men.username}`);
-
-  // Serverda DATA_DIR — doimiy disk (qayta yonganda ham saqlanadi); noutbukda — loyiha papkasi
-  const papka = process.env.DATA_DIR || ildiz;
-  mkdirSync(papka, { recursive: true });
-  const fayl = path.join(papka, 'data.json');
-  const bot = botYarat({ api, ombor: faylOmbor(fayl, () => boshlangichHolat(process.env.BOSH_CHATLAR)) });
-  const ulangan = Object.keys(bot.holat().chatlar).length;
-  console.log(`[holat] botga ulangan: ${ulangan}/${ODAMLAR.length} · ${fayl}`);
-
+  let bot = null;
   let oxirgiAloqa = Date.now();
+
+  // Serverda (PORT bor): HTTP darhol ochiladi — Render deploy tekshiruvi kutmasin.
+  // Har so'rov (ping) vaqtni ham tekshiradi: uxlagan bot uyg'onishi bilan shu soat eslatmasini yuboradi.
   if (process.env.PORT) {
     createServer((req, res) => {
+      if (!bot) {
+        res.writeHead(503, { 'content-type': 'application/json' });
+        res.end('{"ok":false,"sabab":"ishga tushmoqda"}');
+        return;
+      }
+      bot.vaqtniTekshir().catch((e) => console.error(`[xato] eslatma: ${e.message}`));
       const javob = sogliq(Date.now(), oxirgiAloqa, bot.holat());
       res.writeHead(javob.ok ? 200 : 503, { 'content-type': 'application/json' });
       res.end(JSON.stringify(javob));
     }).listen(Number(process.env.PORT), () => console.log(`[health] :${process.env.PORT}/health`));
   }
+
+  const men = await api('getMe');
+  console.log(`[ishga tushdi] @${men.username}`);
+
+  const boshlangich = () => boshlangichHolat(process.env.BOSH_CHATLAR);
+  let ombor;
+  let joy;
+  if (process.env.XOTIRA === 'telegram') {
+    // bepul server: fayl saqlanmaydi — xotira egasi chatidagi 📌 xabarda
+    ombor = await telegramOmbor(api, boshlangich);
+    joy = '📌 Telegram';
+  } else {
+    // noutbuk yoki doimiy disk (DATA_DIR)
+    const papka = process.env.DATA_DIR || ildiz;
+    mkdirSync(papka, { recursive: true });
+    joy = path.join(papka, 'data.json');
+    ombor = faylOmbor(joy, boshlangich);
+  }
+  bot = botYarat({ api, ombor });
+  const ulangan = Object.keys(bot.holat().chatlar).length;
+  console.log(`[holat] botga ulangan: ${ulangan}/${ODAMLAR.length} · xotira: ${joy}`);
+  // 📌 xabar hali yo'q bo'lsa — darhol yaratiladi (o'zgarmagan bo'lsa hech narsa qilmaydi)
+  await Promise.resolve(ombor.yoz(bot.holat())).catch((e) => console.error(`[xato] xotira saqlanmadi: ${e.message}`));
 
   setInterval(() => {
     bot.vaqtniTekshir().catch((e) => console.error(`[xato] eslatma: ${e.message}`));

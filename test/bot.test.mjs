@@ -18,7 +18,8 @@ test('eslatma: 06:00 dan 23:00 gacha, har soat bir marta', () => {
   assert.equal(eslatmaKaliti(tosh('2026-12-09', 5, 59), null), null);
   assert.equal(eslatmaKaliti(tosh('2026-12-09', 6, 0), null), '2026-12-09 06');
   assert.equal(eslatmaKaliti(tosh('2026-12-09', 6, 1), '2026-12-09 06'), null);
-  assert.equal(eslatmaKaliti(tosh('2026-12-09', 6, 10), null), null);
+  assert.equal(eslatmaKaliti(tosh('2026-12-09', 6, 29), null), '2026-12-09 06'); // kech uyg'onsa ham
+  assert.equal(eslatmaKaliti(tosh('2026-12-09', 6, 30), null), null);
   assert.equal(eslatmaKaliti(tosh('2026-12-09', 23, 0), '2026-12-09 22'), '2026-12-09 23');
   assert.equal(eslatmaKaliti(tosh('2026-12-10', 0, 0), '2026-12-09 23'), null);
   let kalit = null; let soni = 0;
@@ -282,4 +283,117 @@ test('server: BOSH_CHATLAR dan boshlang\'ich holat, sog\'liq', async () => {
   assert.equal(sogliq(200_000, 100_000, h).ok, true);
   assert.equal(sogliq(300_000, 100_000, h).ok, false);
   assert.equal(sogliq(300_000, 100_000, h).ulangan, 2);
+});
+
+// ---------- Bepul server: Telegram 📌 xotira va xabardan tiklash ----------
+import { xabardanTiklash, xotiraMatni, xotiraOqi } from '../src/core.mjs';
+import { telegramOmbor } from '../src/bot.mjs';
+
+test('xabardanTiklash: matn va tugmalardan belgi, soat, yetmadi', () => {
+  const belgi = ODAMLAR.map((_, i) => i === 2 || i === 5);
+  const msg = { text: xabarMatni(14, belgi, [3, 6]), reply_markup: tugmalar(belgi) };
+  assert.deepEqual(xabardanTiklash(msg), { soat: 14, belgi, yetmadi: [3, 6] });
+  assert.equal(xabardanTiklash({ text: 'salom' }), null);
+  assert.equal(xabardanTiklash(undefined), null);
+});
+
+test('xotira: matnga yozish va qayta o\'qish', () => {
+  const h = { oxirgiKalit: '2026-12-09 14', egaId: 1000, chatlar: { fayzulla_sadullayev: 1000, aslanova_gavhar: 1002 } };
+  const m = xotiraMatni(h);
+  assert.ok(m.startsWith('📌 Bot xotirasi'));
+  assert.deepEqual(xotiraOqi(m), h);
+  assert.deepEqual(xotiraOqi(xotiraMatni({ oxirgiKalit: null, egaId: null, chatlar: {} })), { oxirgiKalit: null, egaId: null, chatlar: {} });
+  assert.equal(xotiraOqi('boshqa matn'), null);
+  assert.deepEqual(xotiraOqi('📌 Bot xotirasi\nbegona 5\nfarruhjon_mvp 1003').chatlar, { farruhjon_mvp: 1003 });
+});
+
+function soxtaTelegram({ qadalgan = null, getChatYiqiladi = false } = {}) {
+  const chaqiruvlar = [];
+  let id = 900;
+  const xabarlar = {};
+  const api = async (method, p) => {
+    chaqiruvlar.push({ method, p });
+    if (method === 'getChat') {
+      if (getChatYiqiladi) throw new Error('fetch failed');
+      return qadalgan ? { id: p.chat_id, pinned_message: qadalgan } : { id: p.chat_id };
+    }
+    if (method === 'sendMessage') { xabarlar[++id] = p.text; return { message_id: id }; }
+    if (method === 'editMessageText') {
+      if (!(p.message_id in xabarlar) && p.message_id !== qadalgan?.message_id) {
+        const e = new Error('editMessageText: Bad Request: message to edit not found');
+        e.description = 'Bad Request: message to edit not found';
+        throw e;
+      }
+      xabarlar[p.message_id] = p.text;
+      return true;
+    }
+    return true;
+  };
+  return { api, chaqiruvlar, xabarlar };
+}
+
+test('telegramOmbor: 📌 yo\'q — BOSH_CHATLAR, birinchi yozishda yaratib qadaydi', async () => {
+  const { boshlangichHolat } = await import('../src/bot.mjs');
+  const t = soxtaTelegram();
+  const om = await telegramOmbor(t.api, () => boshlangichHolat('{"Fayzulla_Sadullayev":1000,"Aslanova_Gavhar":1002}'), { error: () => {} });
+  assert.deepEqual(om.oqi().chatlar, { fayzulla_sadullayev: 1000, aslanova_gavhar: 1002 });
+  await om.yoz(om.oqi());
+  assert.deepEqual(t.chaqiruvlar.map((c) => c.method), ['getChat', 'sendMessage', 'pinChatMessage']);
+  assert.equal(t.chaqiruvlar[1].p.chat_id, 1000);
+  // o'zgarmagan — hech narsa yuborilmaydi
+  await om.yoz(om.oqi());
+  assert.equal(t.chaqiruvlar.length, 3);
+  // o'zgardi — tahrir
+  await om.yoz({ ...om.oqi(), oxirgiKalit: '2026-12-09 15' });
+  assert.equal(t.chaqiruvlar[3].method, 'editMessageText');
+  assert.match(t.chaqiruvlar[3].p.text, /soat 2026-12-09 15/);
+});
+
+test('telegramOmbor: 📌 bor — undan o\'qiydi (yangi ulanganlar va oxirgi soat saqlanadi)', async () => {
+  const { boshlangichHolat } = await import('../src/bot.mjs');
+  const qadalgan = { message_id: 77, from: { is_bot: true }, text: '📌 Bot xotirasi\nsoat 2026-12-09 14\nega 1000\nfayzulla_sadullayev 1000\njovohirjabborov 1005' };
+  const t = soxtaTelegram({ qadalgan });
+  const om = await telegramOmbor(t.api, () => boshlangichHolat('{"Fayzulla_Sadullayev":1000,"Aslanova_Gavhar":1002}'), { error: () => {} });
+  assert.deepEqual(om.oqi().chatlar, { fayzulla_sadullayev: 1000, aslanova_gavhar: 1002, jovohirjabborov: 1005 });
+  assert.equal(om.oqi().oxirgiKalit, '2026-12-09 14');
+  await om.yoz(om.oqi());
+  assert.equal(t.chaqiruvlar[1].method, 'editMessageText');
+  assert.equal(t.chaqiruvlar[1].p.message_id, 77);
+
+  // odam yozgan (bot emas) qadalgan xabar — e'tiborsiz
+  const t2 = soxtaTelegram({ qadalgan: { ...qadalgan, from: { is_bot: false } } });
+  const om2 = await telegramOmbor(t2.api, () => boshlangichHolat('{"Fayzulla_Sadullayev":1000}'), { error: () => {} });
+  assert.equal(om2.oqi().oxirgiKalit, null);
+});
+
+test('telegramOmbor: 📌 o\'chirilgan bo\'lsa yangisini yaratadi; getChat yiqilsa BOSH_CHATLAR', async () => {
+  const { boshlangichHolat } = await import('../src/bot.mjs');
+  const qadalgan = { message_id: 55, from: { is_bot: true }, text: '📌 Bot xotirasi\nsoat -\nega 1000\nfayzulla_sadullayev 1000' };
+  const t = soxtaTelegram({ qadalgan });
+  const om = await telegramOmbor(t.api, () => boshlangichHolat('{"Fayzulla_Sadullayev":1000}'), { error: () => {} });
+  qadalgan.message_id = 56; // soxta: 55 endi topilmaydi
+  await om.yoz({ ...om.oqi(), oxirgiKalit: '2026-12-09 16' });
+  assert.deepEqual(t.chaqiruvlar.slice(1).map((c) => c.method), ['editMessageText', 'sendMessage', 'pinChatMessage']);
+
+  const xatolar = [];
+  const t3 = soxtaTelegram({ getChatYiqiladi: true });
+  const om3 = await telegramOmbor(t3.api, () => boshlangichHolat('{"Fayzulla_Sadullayev":1000}'), { error: (x) => xatolar.push(x) });
+  assert.deepEqual(om3.oqi().chatlar, { fayzulla_sadullayev: 1000 });
+  assert.equal(xatolar.length, 1);
+
+  await assert.rejects(telegramOmbor(t3.api, () => boshlangichHolat('{"Aslanova_Gavhar":1002}')), /ega yo'q/);
+});
+
+test('oqim: server qayta yongandan keyin eski nazorat xabaridagi tugma ishlaydi', async () => {
+  const s = sinovBot(tosh('2026-12-09', 15, 5));
+  await s.bot.yangilanish(shaxsiy(0, '/start'));
+  const belgi = ODAMLAR.map((_, i) => i === 4);
+  const message = { message_id: 4242, chat: { id: 1000 }, text: xabarMatni(14, belgi, [3]), reply_markup: tugmalar(belgi) };
+  s.chaqiruvlar.length = 0;
+  await s.bot.yangilanish({ update_id: 80, callback_query: { id: 'r', from: EGA, data: 't:2', message } });
+  const tahrir = s.chaqiruvlar.find((c) => c.method === 'editMessageText');
+  assert.ok(tahrir, 'xabar yangilanishi kerak');
+  assert.match(tahrir.p.text, /^📋 14:00/);
+  assert.match(tahrir.p.text, /✅ 2\/7\n⚠️ Eslatma yetmadi: Farruhjon$/);
+  assert.equal(tahrir.p.reply_markup.inline_keyboard[1][0].text, '✅ Gavhar');
 });

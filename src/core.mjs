@@ -13,7 +13,8 @@ export const ODAMLAR = [
 export const EGA = 'Fayzulla_Sadullayev';
 export const SOAT_BOSHI = 6;
 export const SOAT_OXIRI = 23;
-export const KECHIKISH_DAQIQA = 10; // bot qayta yonsa, soat boshidan 10 daqiqagacha eslatma baribir yuboriladi
+// Bepul serverda bot uxlab qolib, ping bilan kech uyg'onishi mumkin: soat boshidan 30 daqiqagacha eslatma baribir yuboriladi
+export const KECHIKISH_DAQIQA = 30;
 export const MINTAQA = 'Asia/Tashkent';
 
 const fmt = new Intl.DateTimeFormat('en-CA', {
@@ -96,4 +97,50 @@ export function bosilganIndeks(data) {
 export function buyruq(text) {
   const m = /^\/([a-z_]+)(?:@\S+)?(?:\s|$)/i.exec(text ?? '');
   return m ? m[1].toLowerCase() : null;
+}
+
+// ---------- Nazorat xabarining o'zidan holatni tiklash ----------
+// Server qayta yonsa xotira o'chadi; belgi va soat tugma bosilgan xabarning matni va tugmalaridan o'qiladi.
+export function xabardanTiklash(message) {
+  const m = /(\d{2}):00/.exec(message?.text ?? '');
+  const qatorlar = message?.reply_markup?.inline_keyboard;
+  if (!m || !Array.isArray(qatorlar)) return null;
+  const belgi = ODAMLAR.map(() => false);
+  for (const t of qatorlar.flat()) {
+    const i = bosilganIndeks(t.callback_data);
+    if (i !== null) belgi[i] = String(t.text).startsWith('✅');
+  }
+  const yetmadi = [];
+  const ogoh = /⚠️ Eslatma yetmadi: (.+)$/m.exec(message.text);
+  if (ogoh) {
+    for (const ism of ogoh[1].split(',').map((s) => s.trim())) {
+      const i = ODAMLAR.findIndex((o) => o.ism === ism);
+      if (i >= 0) yetmadi.push(i);
+    }
+  }
+  return { soat: Number(m[1]), belgi, yetmadi };
+}
+
+// ---------- Bot xotirasi Telegram'da (📌 xabar) ----------
+// Bepul serverda fayl saqlanmaydi: kim ulangani va oxirgi eslatma — egasi chatidagi qadalgan xabarda.
+export const XOTIRA_BOSHI = '📌 Bot xotirasi';
+
+export function xotiraMatni(holat) {
+  const q = [XOTIRA_BOSHI, `soat ${holat.oxirgiKalit ?? '-'}`, `ega ${holat.egaId ?? '-'}`];
+  for (const [u, chat] of Object.entries(holat.chatlar)) q.push(`${u} ${chat}`);
+  return q.join('\n');
+}
+
+export function xotiraOqi(matn) {
+  if (typeof matn !== 'string' || !matn.startsWith(XOTIRA_BOSHI)) return null;
+  const natija = { oxirgiKalit: null, egaId: null, chatlar: {} };
+  for (const qator of matn.split('\n').slice(1)) {
+    const soat = /^soat (\d{4}-\d{2}-\d{2} \d{2})$/.exec(qator);
+    if (soat) { natija.oxirgiKalit = soat[1]; continue; }
+    const ega = /^ega (-?\d+)$/.exec(qator);
+    if (ega) { natija.egaId = Number(ega[1]); continue; }
+    const odam = /^(\S+) (-?\d+)$/.exec(qator);
+    if (odam && odamIndeksi(odam[1]) >= 0) natija.chatlar[odam[1].toLowerCase()] = Number(odam[2]);
+  }
+  return natija;
 }

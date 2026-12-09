@@ -31,13 +31,19 @@ Kim ulansa, Fayzullaga «✅ <ism> botga ulandi» keladi. Ulanmaganlar nazorat x
 ## Muhim
 
 - Bot faqat kompyuter (yoki server) yoniq va `npm start` ishlab turganda eslatadi.
-- Soat boshidan 10 daqiqa ichida qayta yonsa — o'sha soat eslatmasini baribir yuboradi.
+- Soat boshidan 30 daqiqa ichida qayta yonsa — o'sha soat eslatmasini baribir yuboradi.
 - Holat `data.json` da (kim ulangan, belgilar). O'chirilsa — hamma qayta Start bosishi kerak.
 - Ro'yxat va soatlar — `src/core.mjs` boshida. Tekshiruv: `npm run verify`.
 
-## Server (Render)
+## Server (Render, bepul)
 
-- `render.yaml` — doim yoniq fon jarayoni (worker, Starter) + 1 GB disk (`/var/data`, unda `data.json`).
-- Render'da kiritiladigan sozlamalar: `BOT_TOKEN` (BotFather tokeni), `BOSH_CHATLAR` (noutbukdagi ulanganlar — faqat birinchi ishga tushishda kerak).
-- `main` ga har push — Render o'zi qayta deploy qiladi; `data.json` diskda qoladi.
+- Render bepul web servis `ab-reminder-bot` — `main` ga har push'da o'zi qayta deploy qiladi.
+- Bepul servis 15 daqiqa jim tursa uxlaydi: GitHub Actions (`.github/workflows/ping.yml`) uni har 5 daqiqada
+  chertadi, faqat 05:55–23:15 (Toshkent). Kechasi uxlaydi — Render'ning oyiga 750 soatlik bepul limiti
+  boshqa servislarga ham qolishi uchun.
+- Server fayllari saqlanmaydi: kim ulangani va oxirgi eslatma — Fayzulla chatidagi qadalgan **📌 Bot xotirasi**
+  xabarida. **Uni o'chirmang** (o'chsa — `BOSH_CHATLAR` dagilar qoladi, keyin ulanganlar qayta Start bosadi).
+- Render sozlamalari: `BOT_TOKEN` (tokenni egasi o'zi kiritadi), `BOSH_CHATLAR` (birinchi ishga tushishdagi
+  ulanganlar), `XOTIRA=telegram`.
+- Uyg'onish kechiksa ham, soat boshidan 30 daqiqagacha shu soat eslatmasi yuboriladi.
 - Bot bir vaqtda faqat bitta joyda ishlashi kerak — serverda yoqilganda noutbukdagini to'xtating.

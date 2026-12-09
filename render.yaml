@@ -1,24 +1,25 @@
-# Render Blueprint — A-B nuqta eslatuvchi bot
-# Doim yoniq fon jarayoni (worker) + doimiy disk: data.json qayta yonganda ham saqlanadi.
+# Render — A-B nuqta eslatuvchi bot (BEPUL reja)
+# Bepul web servis 15 daqiqa so'rovsiz uxlaydi va fayllari o'chadi, shuning uchun:
+#  - .github/workflows/ping.yml har 5 daqiqada /health ni chertadi (faqat 05:55–23:15 Toshkent; kechasi uxlaydi —
+#    workspace'ning 750 soatlik bepul limiti boshqa servislarga ham qolsin);
+#  - xotira (kim ulangan, oxirgi eslatma) — egasi chatidagi qadalgan 📌 xabarda (XOTIRA=telegram).
+# Servis Render MCP orqali yaratilgan; bu fayl — sozlamaning yozma nusxasi.
 services:
-  - type: worker
+  - type: web
     name: ab-reminder-bot
     runtime: node
-    plan: starter
+    plan: free
     region: frankfurt
     buildCommand: node --version
     startCommand: node src/bot.mjs
+    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
         value: "24"
-      - key: DATA_DIR
-        value: /var/data
+      - key: XOTIRA
+        value: telegram
       - key: BOT_TOKEN
         sync: false
       - key: BOSH_CHATLAR
         sync: false
-    disk:
-      name: ab-data
-      mountPath: /var/data
-      sizeGB: 1
