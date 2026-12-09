@@ -1,0 +1,285 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  ODAMLAR, toshkentVaqti, eslatmaKaliti, egami, odamIndeksi, eslatmaMatni, xabarMatni, tugmalar,
+  bosilganIndeks, buyruq,
+} from '../src/core.mjs';
+import { botYarat, telegramApi, boshHolat } from '../src/bot.mjs';
+
+// Toshkent = UTC+5
+const tosh = (sana, soat, daqiqa) => new Date(`${sana}T${String(soat).padStart(2, '0')}:${String(daqiqa).padStart(2, '0')}:00+05:00`);
+
+test('Toshkent vaqti UTC+5', () => {
+  assert.deepEqual(toshkentVaqti(new Date('2026-12-09T02:03:00Z')), { sana: '2026-12-09', soat: 7, daqiqa: 3 });
+  assert.deepEqual(toshkentVaqti(new Date('2026-12-09T19:30:00Z')), { sana: '2026-12-10', soat: 0, daqiqa: 30 });
+});
+
+test('eslatma: 06:00 dan 23:00 gacha, har soat bir marta', () => {
+  assert.equal(eslatmaKaliti(tosh('2026-12-09', 5, 59), null), null);
+  assert.equal(eslatmaKaliti(tosh('2026-12-09', 6, 0), null), '2026-12-09 06');
+  assert.equal(eslatmaKaliti(tosh('2026-12-09', 6, 1), '2026-12-09 06'), null);
+  assert.equal(eslatmaKaliti(tosh('2026-12-09', 6, 10), null), null);
+  assert.equal(eslatmaKaliti(tosh('2026-12-09', 23, 0), '2026-12-09 22'), '2026-12-09 23');
+  assert.equal(eslatmaKaliti(tosh('2026-12-10', 0, 0), '2026-12-09 23'), null);
+  let kalit = null; let soni = 0;
+  for (let m = 0; m < 24 * 60; m++) {
+    const k = eslatmaKaliti(new Date(tosh('2026-12-09', 0, 0).getTime() + m * 60000), kalit);
+    if (k) { kalit = k; soni++; }
+  }
+  assert.equal(soni, 18);
+});
+
+test('ega va ro\'yxat: username katta-kichik harf farqsiz', () => {
+  assert.equal(egami({ id: 1, username: 'fayzulla_sadullayev' }, null), true);
+  assert.equal(egami({ id: 5, username: 'boshqa' }, 5), true);
+  assert.equal(egami({ id: 2, username: 'Farruhjon_mvp' }, 5), false);
+  assert.equal(egami(undefined, 5), false);
+  assert.equal(odamIndeksi('MEHRIGULBAHODIROVNA'), 1);
+  assert.equal(odamIndeksi('mirgasimov_ozodbek'), 6);
+  assert.equal(odamIndeksi('begona'), -1);
+  assert.equal(odamIndeksi(undefined), -1);
+});
+
+test('matnlar: eslatma va nazorat xabari', () => {
+  assert.equal(eslatmaMatni(7), '⏰ 07:00 · A-B nuqtani tashlang');
+  const b = ODAMLAR.map(() => false);
+  const t0 = xabarMatni(7, b);
+  assert.match(t0, /^📋 07:00 · A-B nuqta/);
+  for (const o of ODAMLAR) assert.ok(t0.includes(`@${o.u}`));
+  assert.match(t0, /✅ 0\/7$/);
+  b[1] = true;
+  const t1 = xabarMatni(7, b, [3, 5]);
+  assert.ok(!t1.includes('@mehrigulbahodirovna'));
+  assert.match(t1, /✅ 1\/7\n⚠️ Eslatma yetmadi: Farruhjon, Javohir$/);
+  assert.match(xabarMatni(23, ODAMLAR.map(() => true)), /7\/7 — hammasi tashladi$/);
+});
+
+test('tugmalar: 7 ta, 2 tadan qator', () => {
+  const k = tugmalar(ODAMLAR.map((_, i) => i === 0)).inline_keyboard;
+  assert.deepEqual(k.map((q) => q.length), [2, 2, 2, 1]);
+  assert.equal(k[0][0].text, '✅ Fayzulla');
+  assert.equal(k[0][1].text, '⬜ Oqilbek');
+  assert.equal(k[3][0].callback_data, 't:6');
+});
+
+test('bosilganIndeks va buyruq tahlili', () => {
+  assert.equal(bosilganIndeks('t:3'), 3);
+  assert.equal(bosilganIndeks('t:7'), null);
+  assert.equal(bosilganIndeks(undefined), null);
+  assert.equal(buyruq('/hozir'), 'hozir');
+  assert.equal(buyruq('/Start@AbBot'), 'start');
+  assert.equal(buyruq('salom /hozir'), null);
+});
+
+// ---------- Bot oqimi: soxta Telegram bilan ----------
+function sinovBot(vaqt, { yiqiladi = [] } = {}) {
+  const chaqiruvlar = [];
+  let msgId = 100;
+  const api = async (method, p) => {
+    chaqiruvlar.push({ method, p });
+    if (method === 'sendMessage' && yiqiladi.includes(p.chat_id)) {
+      const e = new Error('sendMessage: Forbidden: bot was blocked by the user');
+      e.description = 'Forbidden: bot was blocked by the user';
+      throw e;
+    }
+    if (method === 'sendMessage') return { message_id: ++msgId };
+    return true;
+  };
+  let saqlangan = null;
+  const ombor = { oqi: boshHolat, yoz: (h) => { saqlangan = structuredClone(h); } };
+  const soat = { v: vaqt };
+  const xatolar = [];
+  const bot = botYarat({ api, ombor, hozir: () => soat.v, log: { error: (x) => xatolar.push(x) } });
+  return { bot, chaqiruvlar, soat, xatolar, saqlangan: () => saqlangan };
+}
+
+// shaxsiy suhbatda chat.id = user.id
+const odam = (i) => ({ id: 1000 + i, username: ODAMLAR[i].u });
+const shaxsiy = (i, text, uid = 1) => ({ update_id: uid, message: { text, chat: { id: 1000 + i, type: 'private' }, from: odam(i) } });
+const EGA = odam(0);
+
+test('oqim: /start ro\'yxatga oladi, begona rad etiladi, guruh e\'tiborsiz', async () => {
+  const s = sinovBot(tosh('2026-12-09', 12, 30));
+  await s.bot.yangilanish(shaxsiy(0, '/start'));
+  assert.equal(s.bot.holat().egaId, 1000);
+  assert.equal(s.bot.holat().chatlar.fayzulla_sadullayev, 1000);
+
+  s.chaqiruvlar.length = 0;
+  await s.bot.yangilanish(shaxsiy(2, '/start'));
+  assert.equal(s.bot.holat().chatlar.aslanova_gavhar, 1002);
+  assert.deepEqual(s.chaqiruvlar.map((c) => [c.p.chat_id, c.p.text]), [
+    [1002, '✅ Ulandingiz · har soat 06:00–23:00 eslatma keladi'],
+    [1000, '✅ Gavhar botga ulandi'],
+  ]);
+  // qayta /start — egaga takror xabar yo'q
+  s.chaqiruvlar.length = 0;
+  await s.bot.yangilanish(shaxsiy(2, '/start'));
+  assert.equal(s.chaqiruvlar.length, 1);
+
+  // ro'yxatda yo'q odam
+  s.chaqiruvlar.length = 0;
+  await s.bot.yangilanish({ update_id: 9, message: { text: '/start', chat: { id: 77, type: 'private' }, from: { id: 77, username: 'begona' } } });
+  assert.equal(s.chaqiruvlar[0].p.text, "Siz ro'yxatda yo'qsiz.");
+  assert.equal(s.bot.holat().chatlar.begona, undefined);
+
+  // guruhdagi buyruq — javob yo'q
+  s.chaqiruvlar.length = 0;
+  await s.bot.yangilanish({ update_id: 10, message: { text: '/hozir', chat: { id: -5, type: 'group' }, from: EGA } });
+  assert.equal(s.chaqiruvlar.length, 0);
+
+  // begona /hozir, /royxat — javob yo'q
+  await s.bot.yangilanish(shaxsiy(2, '/hozir'));
+  await s.bot.yangilanish(shaxsiy(2, '/royxat'));
+  assert.equal(s.chaqiruvlar.length, 0);
+
+  // ega /royxat
+  await s.bot.yangilanish(shaxsiy(0, '/royxat'));
+  assert.match(s.chaqiruvlar[0].p.text, /✅ Fayzulla[\s\S]*⬜ Oqilbek[\s\S]*✅ Gavhar[\s\S]*Ulangan: 2\/7$/);
+});
+
+test('oqim: soatlik eslatma har kishiga shaxsan, egaga nazorat xabari, belgilash', async () => {
+  const s = sinovBot(tosh('2026-12-09', 6, 0), { yiqiladi: [1004] });
+  for (let i = 0; i < ODAMLAR.length; i++) if (i !== 3) await s.bot.yangilanish(shaxsiy(i, '/start', i));
+  // 3 — Farruhjon /start bosmagan, 4 — Muyassar botni bloklagan
+  s.chaqiruvlar.length = 0;
+  s.xatolar.length = 0;
+
+  assert.equal(await s.bot.vaqtniTekshir(), true);
+  assert.equal(await s.bot.vaqtniTekshir(), false); // shu soatda takror yo'q
+
+  const yuborish = s.chaqiruvlar.filter((c) => c.method === 'sendMessage');
+  const eslatmalar = yuborish.filter((c) => c.p.text === '⏰ 06:00 · A-B nuqtani tashlang');
+  assert.deepEqual(eslatmalar.map((c) => c.p.chat_id), [1001, 1002, 1004, 1005, 1006]); // egaga alohida eslatma yo'q
+  const nazorat = yuborish.filter((c) => c.p.reply_markup);
+  assert.equal(nazorat.length, 1);
+  assert.equal(nazorat[0].p.chat_id, 1000);
+  assert.match(nazorat[0].p.text, /⚠️ Eslatma yetmadi: Farruhjon, Muyassar$/);
+  assert.equal(s.xatolar.length, 1); // bloklangan — jurnalga
+
+  const msgId = Number(Object.keys(s.bot.holat().xabarlar)[0]);
+  const bos = (from, data, id = 'q') => s.bot.yangilanish({ update_id: 50, callback_query: { id, from, data, message: { message_id: msgId, chat: { id: 1000 } } } });
+
+  // begona bosolmaydi
+  s.chaqiruvlar.length = 0;
+  await bos(odam(2), 't:2');
+  assert.equal(s.bot.holat().xabarlar[msgId].belgi[2], false);
+  assert.equal(s.chaqiruvlar[0].p.text, 'Faqat Fayzulla belgilaydi');
+
+  // ega bosadi — belgilanadi, xabar yangilanadi, ogohlantirish saqlanadi
+  s.chaqiruvlar.length = 0;
+  await bos(EGA, 't:2');
+  assert.equal(s.bot.holat().xabarlar[msgId].belgi[2], true);
+  const tahrir = s.chaqiruvlar.find((c) => c.method === 'editMessageText');
+  assert.ok(!tahrir.p.text.includes('@Aslanova_Gavhar'));
+  assert.match(tahrir.p.text, /✅ 1\/7\n⚠️ Eslatma yetmadi: Farruhjon, Muyassar$/);
+  assert.equal(s.saqlangan().xabarlar[msgId].belgi[2], true);
+
+  // qayta bosish — bekor
+  await bos(EGA, 't:2');
+  assert.equal(s.bot.holat().xabarlar[msgId].belgi[2], false);
+
+  // eskirgan xabar
+  s.chaqiruvlar.length = 0;
+  await s.bot.yangilanish({ update_id: 60, callback_query: { id: 'z', from: EGA, data: 't:0', message: { message_id: 9999, chat: { id: 1000 } } } });
+  assert.equal(s.chaqiruvlar[0].p.text, 'Bu eslatma eskirgan');
+
+  // keyingi soat — yana; tunda — yo'q
+  s.soat.v = tosh('2026-12-09', 7, 0);
+  assert.equal(await s.bot.vaqtniTekshir(), true);
+  s.soat.v = tosh('2026-12-09', 23, 30);
+  assert.equal(await s.bot.vaqtniTekshir(), false);
+  s.soat.v = tosh('2026-12-10', 5, 0);
+  assert.equal(await s.bot.vaqtniTekshir(), false);
+});
+
+test('oqim: ega ulanmagan bo\'lsa ham boshqalarga eslatma ketadi', async () => {
+  const s = sinovBot(tosh('2026-12-09', 9, 0));
+  await s.bot.yangilanish(shaxsiy(1, '/start'));
+  s.chaqiruvlar.length = 0;
+  await s.bot.vaqtniTekshir();
+  assert.deepEqual(s.chaqiruvlar.map((c) => c.p.chat_id), [1001]);
+  assert.match(s.xatolar[0], /ega botga \/start bosmagan/);
+});
+
+test('oqim: /hozir darhol yuboradi; 3 kundan eski xabarlar tozalanadi', async () => {
+  const s = sinovBot(tosh('2026-12-09', 14, 37));
+  await s.bot.yangilanish(shaxsiy(0, '/start'));
+  await s.bot.yangilanish(shaxsiy(0, '/hozir'));
+  const n = s.chaqiruvlar.filter((c) => c.p.reply_markup);
+  assert.equal(n.length, 1);
+  assert.match(n[0].p.text, /^📋 14:00/);
+  s.soat.v = tosh('2026-12-13', 6, 0);
+  await s.bot.vaqtniTekshir();
+  assert.equal(Object.keys(s.bot.holat().xabarlar).length, 1);
+});
+
+test('telegramApi: xato javobni Error qiladi', async () => {
+  const api = telegramApi('T', async () => ({ json: async () => ({ ok: false, description: 'Bad Request: chat not found' }) }));
+  await assert.rejects(api('sendMessage', {}), /chat not found/);
+  const api2 = telegramApi('T', async (url) => ({ json: async () => ({ ok: true, result: url }) }));
+  assert.equal(await api2('getMe'), 'https://api.telegram.org/botT/getMe');
+});
+
+test('oqim: internet uzilsa belgi bekor bo\'ladi; kechikkan javob zararsiz', async () => {
+  const chaqiruvlar = [];
+  let rejim = 'oddiy';
+  const api = async (method, p) => {
+    chaqiruvlar.push({ method, p });
+    if (rejim === 'uzildi' && method === 'editMessageText') throw new Error('fetch failed');
+    if (rejim === 'kech' && method === 'answerCallbackQuery') {
+      const e = new Error('answerCallbackQuery: Bad Request: query is too old and response timeout expired or query ID is invalid');
+      e.description = 'Bad Request: query is too old and response timeout expired or query ID is invalid';
+      throw e;
+    }
+    return method === 'sendMessage' ? { message_id: 500 } : true;
+  };
+  const xatolar = [];
+  const bot = botYarat({ api, ombor: { oqi: boshHolat, yoz: () => {} }, hozir: () => tosh('2026-12-09', 10, 0), log: { error: (x) => xatolar.push(x) } });
+  await bot.yangilanish(shaxsiy(0, '/start'));
+  await bot.vaqtniTekshir();
+  const bos = () => bot.yangilanish({ update_id: 70, callback_query: { id: 'q', from: EGA, data: 't:1', message: { message_id: 500, chat: { id: 1000 } } } });
+
+  rejim = 'uzildi';
+  await bos();
+  assert.equal(bot.holat().xabarlar[500].belgi[1], false); // bekor qilindi
+  assert.equal(xatolar.length, 1);
+
+  rejim = 'kech';
+  await bos();
+  assert.equal(bot.holat().xabarlar[500].belgi[1], true); // belgi qo'yildi
+  assert.equal(xatolar.length, 1); // yangi xato yo'q
+});
+
+test('telegramApi: tarmoq xatosida qayta urinadi, Telegram rad etsa — yo\'q', async () => {
+  let n = 0;
+  const api = telegramApi('T', async () => { n++; if (n < 3) throw new Error('fetch failed'); return { json: async () => ({ ok: true, result: 'ok' }) }; }, { oraliqMs: 1 });
+  assert.equal(await api('getMe'), 'ok');
+  assert.equal(n, 3);
+
+  let m = 0;
+  const api2 = telegramApi('T', async () => { m++; throw new Error('fetch failed'); }, { oraliqMs: 1 });
+  await assert.rejects(api2('getMe'), /fetch failed/);
+  assert.equal(m, 3);
+
+  let k = 0;
+  const api3 = telegramApi('T', async () => { k++; return { json: async () => ({ ok: false, description: 'Forbidden: bot was blocked by the user' }) }; }, { oraliqMs: 1 });
+  await assert.rejects(api3('sendMessage'), /blocked/);
+  assert.equal(k, 1);
+});
+
+test('server: BOSH_CHATLAR dan boshlang\'ich holat, sog\'liq', async () => {
+  const { boshlangichHolat, sogliq, faylOmbor } = await import('../src/bot.mjs');
+  const h = boshlangichHolat('{"Fayzulla_Sadullayev": 1000, "MuyassarBahodirova": 1004}');
+  assert.deepEqual(h.chatlar, { fayzulla_sadullayev: 1000, muyassarbahodirova: 1004 });
+  assert.equal(h.egaId, 1000);
+  assert.deepEqual(boshlangichHolat(undefined), boshHolat());
+  assert.throws(() => boshlangichHolat('{"begona": 5}'), /noto'g'ri/);
+  assert.throws(() => boshlangichHolat('{"Farruhjon_mvp": "5"}'), /noto'g'ri/);
+  // fayl bo'lmasa — boshlang'ich holat ishlatiladi
+  const om = faylOmbor('D:/yoq/papka/data.json', () => h);
+  assert.equal(om.oqi().chatlar.muyassarbahodirova, 1004);
+
+  assert.equal(sogliq(200_000, 100_000, h).ok, true);
+  assert.equal(sogliq(300_000, 100_000, h).ok, false);
+  assert.equal(sogliq(300_000, 100_000, h).ulangan, 2);
+});

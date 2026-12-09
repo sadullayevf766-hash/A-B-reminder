@@ -1,0 +1,24 @@
+# Render Blueprint — A-B nuqta eslatuvchi bot
+# Doim yoniq fon jarayoni (worker) + doimiy disk: data.json qayta yonganda ham saqlanadi.
+services:
+  - type: worker
+    name: ab-reminder-bot
+    runtime: node
+    plan: starter
+    region: frankfurt
+    buildCommand: node --version
+    startCommand: node src/bot.mjs
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATA_DIR
+        value: /var/data
+      - key: BOT_TOKEN
+        sync: false
+      - key: BOSH_CHATLAR
+        sync: false
+    disk:
+      name: ab-data
+      mountPath: /var/data
+      sizeGB: 1

@@ -1,0 +1,13 @@
+{
+  "name": "ab-nuqta-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Telegram guruhda 7 kishiga har soat A-B nuqta eslatmasi",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node src/bot.mjs",
+    "verify": "node --test test/*.test.mjs",
+    "verify:tez": "node --test test/*.test.mjs"
+  }
+}

@@ -1,0 +1,32 @@
+# A-B nuqta bot
+
+## A. LOYIHA VARAQASI
+
+| Maydon | Qiymat |
+|---|---|
+| **Xato bo'lsa nima yo'qoladi** | eslatma kelmaydi yoki noto'g'ri odam belgilanadi (obro', ish tartibi) |
+| **Hajmi** | kichik — bitta bot, 7 kishi, tashqi kutubxonasiz |
+| **Tekshiruv buyrug'i** | to'liq va tez — `npm run verify` (~2 s) |
+| **Ichida nima bor** | `node --test` — vaqt, matn, tugma, ega tekshiruvi, soxta Telegram bilan oqim |
+| **Tekshiruv qayerda avtomat yuguradi** | aniqlanmagan — git va hooklar hali yo'q (HOLAT → ochiq savol) |
+| **Runtime tekshiruvi qanday** | botda Start → `/hozir` → ulanganlarga eslatma, egaga nazorat xabari; tugma bosilsa ✅ |
+| **Holat fayli** | `HOLAT.md`; saboqlar — `HOLAT.md` ichida |
+| **Qamrov jadvali** | `HOLAT.md` dagi ro'yxat |
+| **Chala ishlar** | `HOLAT.md` ichida |
+| **Dizayn namunasi** | interfeys yo'q — xabar matni `src/core.mjs` → `xabarMatni` |
+| **Xavfli amallar** | 6 kishiga xabar yuborish (jonli sinov), tokenni oshkor qilish |
+| **Xavfsizlik — muhim qismlar** | faqat ega belgilaydi (`egami`: username yoki saqlangan id) |
+| **Kutubxona auditi** | kerak emas — tashqi kutubxona yo'q |
+| **Jonli serverlar** | Render (`render.yaml`: worker + disk `/var/data`), repo github.com/sadullayevf766-hash/A-B-reminder |
+| **Kuzatuv va kim javob beradi** | konsol jurnali (`[xato] ...`); javob — Fayzulla |
+| **Beqaror testlar** | yo'q |
+| **Deploy qachon** | `main` ga push → Render o'zi deploy qiladi (autoDeploy); push — egasi ruxsati bilan |
+| **Commit sarlavhasi** | `F<n> · Faza-…` |
+| **Oxirgi yashil sana** | 2026-12-09 — `npm run verify` → 14 pass, 0 fail |
+
+## C. QOIDALAR
+- Token faqat `.env` da (`BOT-TOKEN`), kodga yozilmaydi; `.env` va `data.json` — `.gitignore` da.
+- Vaqt — doim `Asia/Tashkent` (`src/core.mjs` → `MINTAQA`), server mintaqasiga bog'liq emas.
+- Ro'yxat, soatlar, ega — faqat `src/core.mjs` boshida.
+- Bot faqat BITTA joyda yuradi: ikki nusxa bir tokenda `getUpdates` qilsa, Telegram 409 beradi. Serverga o'tganda noutbukdagi to'xtatiladi.
+- Guruh yo'q (egasi qarori, 2026-12-09): har kishiga shaxsan yoziladi, egaga — nazorat xabari. Har kishi botga bir marta Start bosadi.
