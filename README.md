@@ -38,9 +38,9 @@ Kim ulansa, Fayzullaga «✅ <ism> botga ulandi» keladi. Ulanmaganlar nazorat x
 ## Server (Render, bepul)
 
 - Render bepul web servis `ab-reminder-bot` — `main` ga har push'da o'zi qayta deploy qiladi.
-- Bepul servis 15 daqiqa jim tursa uxlaydi: GitHub Actions (`.github/workflows/ping.yml`) uni har 5 daqiqada
-  chertadi, faqat 05:55–23:15 (Toshkent). Kechasi uxlaydi — Render'ning oyiga 750 soatlik bepul limiti
-  boshqa servislarga ham qolishi uchun.
+- Bepul servis 15 daqiqa jim tursa uxlaydi: kunduzi (05:30–23:15 Toshkent) bot o'z manziliga har 10 daqiqada
+  so'rov yuborib uyg'oq turadi. Kechasi uxlaydi — Render'ning oyiga 750 soatlik bepul limiti boshqa servislarga
+  ham qolishi uchun. Ertalab uni GitHub Actions (`.github/workflows/ping.yml`) uyg'otadi, har soat zaxira chertish.
 - Server fayllari saqlanmaydi: kim ulangani va oxirgi eslatma — Fayzulla chatidagi qadalgan **📌 Bot xotirasi**
   xabarida. **Uni o'chirmang** (o'chsa — `BOSH_CHATLAR` dagilar qoladi, keyin ulanganlar qayta Start bosadi).
 - Render sozlamalari: `BOT_TOKEN` (tokenni egasi o'zi kiritadi), `BOSH_CHATLAR` (birinchi ishga tushishdagi

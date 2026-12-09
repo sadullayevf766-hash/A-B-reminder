@@ -22,12 +22,12 @@
 | **Beqaror testlar** | yo'q |
 | **Deploy qachon** | `main` ga push → Render o'zi deploy qiladi (autoDeploy); push — egasi ruxsati bilan |
 | **Commit sarlavhasi** | `F<n> · Faza-…` |
-| **Oxirgi yashil sana** | 2026-12-09 — `npm run verify` → 20 pass, 0 fail |
+| **Oxirgi yashil sana** | 2026-12-09 — `npm run verify` → 21 pass, 0 fail |
 
 ## C. QOIDALAR
 - Token faqat `.env` da (`BOT-TOKEN`), kodga yozilmaydi; `.env` va `data.json` — `.gitignore` da.
 - Vaqt — doim `Asia/Tashkent` (`src/core.mjs` → `MINTAQA`), server mintaqasiga bog'liq emas.
 - Ro'yxat, soatlar, ega — faqat `src/core.mjs` boshida.
-- Bepul reja (egasi qarori, 2026-12-09): fayl saqlanmaydi — xotira egasi chatidagi 📌 xabarda (`XOTIRA=telegram`), belgilar nazorat xabarining tugmalaridan tiklanadi. Ping faqat 05:55–23:15: workspace'da 7 ta boshqa bepul servis bor, 750 soat umumiy.
+- Bepul reja (egasi qarori, 2026-12-09): fayl saqlanmaydi — xotira egasi chatidagi 📌 xabarda (`XOTIRA=telegram`), belgilar nazorat xabarining tugmalaridan tiklanadi. Kunduzi (05:30–23:15) o'zini o'zi uyg'otadi, ertalab — `ping.yml`; kechasi uxlaydi: workspace'da 7 ta boshqa bepul servis bor, 750 soat umumiy.
 - Bot faqat BITTA joyda yuradi: ikki nusxa bir tokenda `getUpdates` qilsa, Telegram 409 beradi. Serverga o'tganda noutbukdagi to'xtatiladi.
 - Guruh yo'q (egasi qarori, 2026-12-09): har kishiga shaxsan yoziladi, egaga — nazorat xabari. Har kishi botga bir marta Start bosadi.

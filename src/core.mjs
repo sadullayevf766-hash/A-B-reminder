@@ -99,6 +99,14 @@ export function buyruq(text) {
   return m ? m[1].toLowerCase() : null;
 }
 
+// Bepul serverda bot o'zini uyg'oq tutadigan oraliq: 05:30–23:15 (Toshkent). Kechasi uxlaydi —
+// Render'ning 750 soatlik umumiy bepul limiti boshqa servislarga ham qolsin.
+export function uygoqVaqtmi(date) {
+  const t = toshkentVaqti(date);
+  const d = t.soat * 60 + t.daqiqa;
+  return d >= 5 * 60 + 30 && d <= 23 * 60 + 15;
+}
+
 // ---------- Nazorat xabarining o'zidan holatni tiklash ----------
 // Server qayta yonsa xotira o'chadi; belgi va soat tugma bosilgan xabarning matni va tugmalaridan o'qiladi.
 export function xabardanTiklash(message) {

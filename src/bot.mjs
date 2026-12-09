@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
   ODAMLAR, EGA, SOAT_BOSHI, SOAT_OXIRI, toshkentVaqti, eslatmaKaliti, egami, odamIndeksi,
-  eslatmaMatni, xabarMatni, tugmalar, bosilganIndeks, buyruq, xabardanTiklash, xotiraMatni, xotiraOqi,
+  eslatmaMatni, xabarMatni, tugmalar, bosilganIndeks, buyruq, xabardanTiklash, xotiraMatni, xotiraOqi, uygoqVaqtmi,
 } from './core.mjs';
 
 const SAQLASH_KUN = 3;
@@ -356,6 +356,18 @@ async function main() {
   bot = botYarat({ api, ombor });
   const ulangan = Object.keys(bot.holat().chatlar).length;
   console.log(`[holat] botga ulangan: ${ulangan}/${ODAMLAR.length} · xotira: ${joy}`);
+  // Bepul Render: 15 daqiqa tashqi so'rov bo'lmasa servis uxlaydi. Kunduzi o'z ochiq manziliga har 10 daqiqada
+  // so'rov yuborib uyg'oq turadi; kechasi to'xtaydi. Ertalab uyg'otish — .github/workflows/ping.yml.
+  const tashqiManzil = process.env.RENDER_EXTERNAL_URL;
+  if (tashqiManzil && process.env.XOTIRA === 'telegram') {
+    setInterval(() => {
+      if (!uygoqVaqtmi(new Date())) return;
+      fetch(`${tashqiManzil}/health`, { signal: AbortSignal.timeout(30_000) })
+        .catch((e) => console.error(`[xato] o'z-o'zini uyg'otish: ${e.message}`));
+    }, 10 * 60_000);
+    console.log(`[uyg'oq] 05:30–23:15 · ${tashqiManzil}/health`);
+  }
+
   // 📌 xabar hali yo'q bo'lsa — darhol yaratiladi (o'zgarmagan bo'lsa hech narsa qilmaydi)
   await Promise.resolve(ombor.yoz(bot.holat())).catch((e) => console.error(`[xato] xotira saqlanmadi: ${e.message}`));
 

@@ -1,7 +1,8 @@
 # Render — A-B nuqta eslatuvchi bot (BEPUL reja)
 # Bepul web servis 15 daqiqa so'rovsiz uxlaydi va fayllari o'chadi, shuning uchun:
-#  - .github/workflows/ping.yml har 5 daqiqada /health ni chertadi (faqat 05:55–23:15 Toshkent; kechasi uxlaydi —
-#    workspace'ning 750 soatlik bepul limiti boshqa servislarga ham qolsin);
+#  - kunduzi (05:30–23:15 Toshkent) bot o'z manziliga har 10 daqiqada so'rov yuborib uyg'oq turadi; kechasi uxlaydi —
+#    workspace'ning 750 soatlik bepul limiti boshqa servislarga ham qolsin;
+#  - ertalabki uyg'otish va soatlik zaxira — .github/workflows/ping.yml (yopiq repo: oyiga ~600 Actions daqiqa);
 #  - xotira (kim ulangan, oxirgi eslatma) — egasi chatidagi qadalgan 📌 xabarda (XOTIRA=telegram).
 # Servis Render MCP orqali yaratilgan; bu fayl — sozlamaning yozma nusxasi.
 services:

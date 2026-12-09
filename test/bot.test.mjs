@@ -397,3 +397,13 @@ test('oqim: server qayta yongandan keyin eski nazorat xabaridagi tugma ishlaydi'
   assert.match(tahrir.p.text, /✅ 2\/7\n⚠️ Eslatma yetmadi: Farruhjon$/);
   assert.equal(tahrir.p.reply_markup.inline_keyboard[1][0].text, '✅ Gavhar');
 });
+
+test('uygoqVaqtmi: 05:30–23:15 Toshkent', async () => {
+  const { uygoqVaqtmi } = await import('../src/core.mjs');
+  assert.equal(uygoqVaqtmi(tosh('2026-12-09', 5, 29)), false);
+  assert.equal(uygoqVaqtmi(tosh('2026-12-09', 5, 30)), true);
+  assert.equal(uygoqVaqtmi(tosh('2026-12-09', 14, 0)), true);
+  assert.equal(uygoqVaqtmi(tosh('2026-12-09', 23, 15)), true);
+  assert.equal(uygoqVaqtmi(tosh('2026-12-09', 23, 16)), false);
+  assert.equal(uygoqVaqtmi(tosh('2026-12-10', 2, 0)), false);
+});
