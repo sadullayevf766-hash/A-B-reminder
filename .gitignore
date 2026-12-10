@@ -3,3 +3,6 @@ data.json
 data.json.tmp
 node_modules/
 bot.log
+.venv/
+__pycache__/
+qongiroq/signal.ogg

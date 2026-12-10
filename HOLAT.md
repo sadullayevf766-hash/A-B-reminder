@@ -15,6 +15,10 @@
   (o'z-o'zini uyg'otish 05:30 dan); GitHub ping.yml 05:35–06:07 dagi 4 urinishdan birortasi servisni uyg'otmadi;
   07:00 da qo'lda so'rov → 07:01 da eslatma ketdi. Qoida: uyg'otish GitHub jadvaliga ishonmaydi — cron-job.org.
 
+- 2026-12-10 — Telegram hisobidan qo'ng'iroq (qongiroq/, py-tgcalls 3.0.1 + Telethon 1.46): kirish ishladi,
+  RequestCall → PeerFloodError («account is limited (spam-reported)») — o'zaro kontakt bo'lganda ham (kontakt.py →
+  kontakt=True ozaro_kontakt=True). Qoida: qo'ng'iroqchi hisob cheklanmagan bo'lishi kerak (@SpamBot) — avval tekshiriladi.
+
 ## Keyingi
 1. 2026-12-11 06:00: cron-job.org uyg'otdi va eslatma ketdi — Render jurnali (05:00 atrofida instans start) + cron-job.org HISTORY.
 2. Hali ulanmagan 1 kishi — `/royxat` bilan aniqlash (6/7 ulangan, 2026-12-10).
