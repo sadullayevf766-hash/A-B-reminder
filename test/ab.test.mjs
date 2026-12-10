@@ -121,3 +121,36 @@ test('A-B: belgili ro\'yxat va qatorlararo bo\'sh joy', () => {
 test('abXatoMatni', () => {
   assert.equal(abXatoMatni('12:03', ['a', 'b']), '⚠️ A-B (12:03) xato:\n• a\n• b');
 });
+
+// Muyassar (2026-12-10 17:29): "to" va bo'sh joy bilan ajratilgan, ism sanadan keyin — avval 14 ta yolg'on xato bergan
+const MUYASSAR = `10.12.26
+Muyassar Bahodirova 
+
+5.45 get up 
+5.45 to 5.55 I wash my face and brush my teeth
+6.00 7.00 prepare step
+7.00 8.00 get dressed and have breakfast 
+8.00 8.25 go to academy
+8.25 to 8.35 came academy
+8.55 to 9.25 checking pupils
+9.25 to 10.20 personal development with pupils
+10.20 to 11.00 conduct lesson 
+11.00 to 13.00 personal development 
+13.00 13.15 have lunch 
+13.15 to 14.00 personal development
+14.00 16.00 conduct lesson
+16.00 16.25 lesson
+16.25 to 17.30 prepare steps`;
+
+test('A-B: Muyassar misoli — faqat ikki haqiqiy bo\'shliq', () => {
+  assert.deepEqual(ab(MUYASSAR, { sana: '2026-12-10', soat: 17 }), { abmi: true, xatolar: ["5:55–6:00 bo'sh", "8:35–8:55 bo'sh"], oxiri: 17 * 60 + 30 });
+});
+
+test('A-B: oraliq ajratgichlari — "-", "to", "dan … gacha", bo\'sh joy; ism sanadan keyin', () => {
+  const v = { sana: '2026-12-10', soat: 12 };
+  for (const [a, b] of [['10:00-11:00', '11:00-12:00'], ['10:00 to 11:00', '11:00 TO 12:00'], ['10:00 dan 11:00 gacha', '11:00 dan 12:00 gacha'], ['10.00 11.00', '11.00 12.00']]) {
+    assert.deepEqual(ab(`10.12.2026\nAli Valiyev\n${a} ish\n${b} ish`, v).xatolar, [], `${a} | ${b}`);
+  }
+  // bitta vaqt + so'z — oraliq emas
+  assert.deepEqual(ab('Ali\n10.12.2026\n11:00 get up\n11:00-12:00 a', v).xatolar, []);
+});

@@ -12,10 +12,11 @@
 // ustma-ust · bo'shliq (har qanday) · oxirgi oraliq A-B tashlangan soatgacha yetmagan · ism-familiya yo'q.
 // Oraliq uzunligi ahamiyatsiz (yarim soat ham, 3 soat ham bo'ladi).
 
-const TIRE = '[-–—]';
+// oraliq ajratgichi: chiziqcha (6:00-7:00), so'z (5.45 to 5.55, 6:00 dan 7:00) yoki faqat bo'sh joy (6.00 7.00)
+const TIRE = String.raw`(?:\s*[-–—]\s*|\s+(?:to|till|until|dan)\s+|\s+)`;
 // vaqt: soat, ajratgich (ikki nuqta, nuqta yoki buzilgan belgi), daqiqa; atrofida bo'sh joy bo'lishi mumkin (xato)
 const VAQT = String.raw`(\d{1,2})(\s*)([:.;,"'’\`])(\s*)(\d{2})(?!\d)`;
-const VAQT_QATOR = new RegExp(String.raw`^\s*(?:[•*·]\s*)?${VAQT}(?:\s*${TIRE}\s*${VAQT})?`);
+const VAQT_QATOR = new RegExp(String.raw`^\s*(?:[•*·]\s*)?${VAQT}(?:${TIRE}${VAQT})?`, 'i');
 // sana: ikkala ajratgich bir xil (10.12.2026, 10/12/26) — 9.10-11.30 kabi vaqt oralig'i sana bo'lib qolmasin
 const SANA = /(?<!\d)(\d{1,2})([./-])(\d{1,2})\2(\d{4}|\d{2})(?!\d)/;
 
@@ -63,7 +64,8 @@ export function abTahlil(matn, { sana, soat }) {
       continue;
     }
     if (!vm) {
-      if (!vaqtSoni && !sanaTopildi && /\p{L}/u.test(q)) ismBor = true;
+      // ism-familiya — birinchi vaqt qatoridan oldingi harfli qator (sanadan oldin ham, keyin ham)
+      if (!vaqtSoni && /\p{L}/u.test(q)) ismBor = true;
       continue;
     }
     vaqtSoni++;

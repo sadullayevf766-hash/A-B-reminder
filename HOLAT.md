@@ -11,6 +11,10 @@
 - Noutbukdagi Faza-2 (13:39–13:45): /start, /hozir, tugma, bloklangan foydalanuvchi — ishladi.
 
 ## Saboqlar
+- 2026-12-10 — asosiy guruhda Muyassar A-B'iga 14 ta yolg'on «bo'sh» xatosi ketdi: «5.45 to 5.55», «6.00 7.00»
+  ajratgichlari va sanadan keyingi ism tanilmagan (tekshiruv faqat 3 misolda sinalgan edi). Tuzatildi → faqat 2 haqiqiy
+  bo'shliq. Qoida: yangi odamning birinchi A-B'si — misol sifatida test/ab.test.mjs ga qo'shiladi.
+
 - 2026-12-10 — 06:00 eslatmasi ketmadi. Jurnal: instans 05:02 da (noma'lum so'rov) uyg'ondi, ~05:17 da uxladi
   (o'z-o'zini uyg'otish 05:30 dan); GitHub ping.yml 05:35–06:07 dagi 4 urinishdan birortasi servisni uyg'otmadi;
   07:00 da qo'lda so'rov → 07:01 da eslatma ketdi. Qoida: uyg'otish GitHub jadvaliga ishonmaydi — cron-job.org.
