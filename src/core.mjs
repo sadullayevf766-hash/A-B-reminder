@@ -76,14 +76,40 @@ export function xabarMatni(soat, belgi, yetmadi = []) {
   return qatorlar.join('\n');
 }
 
-export function tugmalar(belgi) {
+// qongiroqBor: qo'ng'iroqchi ulangan bo'lsa — har qatorda bitta odam: [⬜ Ism] [📞]; belgilangan va egada 📞 yo'q
+export function tugmalar(belgi, qongiroqBor = false) {
   const qator = [];
   ODAMLAR.forEach((o, i) => {
     const tugma = { text: `${belgi[i] ? '✅' : '⬜'} ${o.ism}`, callback_data: `t:${i}` };
-    if (i % 2 === 0) qator.push([tugma]);
+    if (qongiroqBor) {
+      const q = [tugma];
+      if (!belgi[i] && o.u !== EGA) q.push({ text: '📞', callback_data: `q:${i}` });
+      qator.push(q);
+    } else if (i % 2 === 0) qator.push([tugma]);
     else qator[qator.length - 1].push(tugma);
   });
   return { inline_keyboard: qator };
+}
+
+export function qongiroqIndeksi(data) {
+  const m = /^q:(\d+)$/.exec(data ?? '');
+  if (!m) return null;
+  const i = Number(m[1]);
+  return i < ODAMLAR.length && ODAMLAR[i].u !== EGA ? i : null;
+}
+
+const NATIJA_MATNI = {
+  javob_berdi: '✅ javob berdi',
+  javob_bermadi: '❌ javob bermadi',
+  rad_etdi: '❌ rad etdi',
+  band: '⏳ band',
+  uzildi: '❌ uzildi',
+  cheklangan: '⚠️ qo\'ng\'iroqchi hisob cheklangan',
+  xato: '⚠️ xato',
+};
+
+export function qongiroqNatijaMatni(i, natija) {
+  return `📞 ${ODAMLAR[i].ism}: ${NATIJA_MATNI[natija] ?? NATIJA_MATNI.xato}`;
 }
 
 export function bosilganIndeks(data) {

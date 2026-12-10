@@ -1,0 +1,10 @@
+.git
+.venv
+.env
+.env.*
+!.env.example
+data.json*
+bot.log
+node_modules
+qongiroq/signal.ogg
+**/__pycache__

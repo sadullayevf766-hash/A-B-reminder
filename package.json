@@ -7,7 +7,7 @@
   "engines": { "node": ">=18" },
   "scripts": {
     "start": "node src/bot.mjs",
-    "verify": "node --test test/*.test.mjs",
-    "verify:tez": "node --test test/*.test.mjs"
+    "verify": "node --test test/*.test.mjs && node scripts/pytest.mjs",
+    "verify:tez": "node --test test/*.test.mjs && node scripts/pytest.mjs"
   }
 }

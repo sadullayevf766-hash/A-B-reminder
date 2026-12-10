@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   ODAMLAR, EGA, SOAT_BOSHI, SOAT_OXIRI, toshkentVaqti, eslatmaKaliti, egami, odamIndeksi,
   eslatmaMatni, xabarMatni, tugmalar, bosilganIndeks, buyruq, xabardanTiklash, xotiraMatni, xotiraOqi, uygoqVaqtmi,
+  qongiroqIndeksi, qongiroqNatijaMatni,
 } from './core.mjs';
 
 const SAQLASH_KUN = 3;
@@ -139,7 +140,9 @@ export function telegramApi(token, fetchFn = fetch, { urinish = 3, oraliqMs = 20
 // ---------- Bot mantiqi ----------
 // Guruh yo'q: har bir odam botga /start bosadi, bot unga shaxsan yozadi.
 // Ega (Fayzulla) har soat nazorat xabarini oladi va tugmalar bilan belgilaydi.
-export function botYarat({ api, ombor, hozir = () => new Date(), log = console }) {
+// qongiroq: (username) => Promise<{natija, izoh}> — qo'ng'iroqchi xizmat ulangan bo'lsa; yo'q bo'lsa 📞 tugmalari chiqmaydi
+export function botYarat({ api, ombor, hozir = () => new Date(), log = console, qongiroq = null }) {
+  const qongiroqBor = typeof qongiroq === 'function';
   let holat = ombor.oqi();
   // ombor sinxron (fayl) yoki asinxron (Telegram 📌) bo'lishi mumkin; asinxron xato jurnalga, ish to'xtamaydi
   const saqla = () => {
@@ -180,7 +183,7 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console }
     const msg = await api('sendMessage', {
       chat_id: chat,
       text: xabarMatni(soat, belgi, yetmadi),
-      reply_markup: tugmalar(belgi),
+      reply_markup: tugmalar(belgi, qongiroqBor),
     });
     holat.xabarlar[msg.message_id] = { soat, belgi, yetmadi, vaqt: hozir().getTime() };
     eskilarniTozala();
@@ -244,6 +247,22 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console }
     const javob = (text) => api('answerCallbackQuery', { callback_query_id: q.id, ...(text ? { text } : {}) })
       .catch((e) => { if (!String(e.description).includes('query is too old')) throw e; });
     if (!egami(q.from, holat.egaId)) return javob('Faqat Fayzulla belgilaydi');
+
+    // 📞 — qo'ng'iroq. Uzoq davom etadi (javob kutish ~45 s + ovoz), shuning uchun fon rejimida:
+    // boshqa tugma va buyruqlar kutib qolmaydi; natija egaga alohida xabar bo'lib keladi.
+    const qi = qongiroqIndeksi(q.data);
+    if (qi !== null) {
+      if (!qongiroqBor) return javob("Qo'ng'iroq ulanmagan");
+      await javob(`📞 ${ODAMLAR[qi].ism}ga qo'ng'iroq qilinmoqda…`);
+      const egaChatId = q.message?.chat?.id ?? egaChat();
+      qongiroq(ODAMLAR[qi].u)
+        .then((r) => r?.natija ?? 'xato')
+        .catch((e) => { log.error(`[xato] qo'ng'iroq ${ODAMLAR[qi].u}: ${e.message}`); return 'xato'; })
+        .then((natija) => api('sendMessage', { chat_id: egaChatId, text: qongiroqNatijaMatni(qi, natija) }))
+        .catch((e) => log.error(`[xato] qo'ng'iroq natijasi yuborilmadi: ${e.message}`));
+      return undefined;
+    }
+
     const i = bosilganIndeks(q.data);
     let x = q.message && holat.xabarlar[q.message.message_id];
     if (!x && q.message) {
@@ -260,7 +279,7 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console }
         chat_id: q.message.chat.id,
         message_id: q.message.message_id,
         text: xabarMatni(x.soat, x.belgi, x.yetmadi ?? []),
-        reply_markup: tugmalar(x.belgi),
+        reply_markup: tugmalar(x.belgi, qongiroqBor),
       });
     } catch (e) {
       if (!String(e.description).includes('message is not modified')) {
@@ -297,6 +316,19 @@ function tokenOqi(envFayl) {
 }
 
 const kutish = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Qo'ng'iroqchi xizmatga so'rov. 150 s chegara: javob kutish 45 s + ovoz 60 s + navbat.
+export function qongiroqMijozi(url, fetchFn = fetch) {
+  return async (username) => {
+    const res = await fetchFn(`${url}/qongiroq`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username }),
+      signal: AbortSignal.timeout(150_000),
+    });
+    return res.json();
+  };
+}
 
 // /health: Telegram bilan oxirgi muvaffaqiyatli aloqa 2 daqiqadan eski bo'lsa — ok emas
 export function sogliq(hozirMs, oxirgiAloqaMs, holat) {
@@ -353,7 +385,11 @@ async function main() {
     joy = path.join(papka, 'data.json');
     ombor = faylOmbor(joy, boshlangich);
   }
-  bot = botYarat({ api, ombor });
+  // Qo'ng'iroqchi xizmat (qongiroq/xizmat.py) — QONGIROQ_URL berilgan bo'lsa
+  const qongiroqUrl = process.env.QONGIROQ_URL;
+  const qongiroq = qongiroqUrl ? qongiroqMijozi(qongiroqUrl) : null;
+  bot = botYarat({ api, ombor, qongiroq });
+  if (qongiroqUrl) console.log(`[qongiroq] ulangan: ${qongiroqUrl}`);
   const ulangan = Object.keys(bot.holat().chatlar).length;
   console.log(`[holat] botga ulangan: ${ulangan}/${ODAMLAR.length} · xotira: ${joy}`);
   // Bepul Render: 15 daqiqa tashqi so'rov bo'lmasa servis uxlaydi. Kunduzi o'z ochiq manziliga har 10 daqiqada

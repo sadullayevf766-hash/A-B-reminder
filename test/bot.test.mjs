@@ -407,3 +407,94 @@ test('uygoqVaqtmi: 05:30–23:15 Toshkent', async () => {
   assert.equal(uygoqVaqtmi(tosh('2026-12-09', 23, 16)), false);
   assert.equal(uygoqVaqtmi(tosh('2026-12-10', 2, 0)), false);
 });
+
+// ---------- 📞 Qo'ng'iroq ----------
+import { qongiroqIndeksi, qongiroqNatijaMatni } from '../src/core.mjs';
+import { qongiroqMijozi } from '../src/bot.mjs';
+
+test('tugmalar: qo\'ng\'iroq ulangan — har qatorda bitta odam, belgilanmaganda 📞, egada yo\'q', () => {
+  const belgi = ODAMLAR.map((_, i) => i === 2);
+  const k = tugmalar(belgi, true).inline_keyboard;
+  assert.equal(k.length, 7);
+  assert.deepEqual(k[0].map((t) => t.callback_data), ['t:0']); // ega
+  assert.deepEqual(k[1].map((t) => t.callback_data), ['t:1', 'q:1']);
+  assert.deepEqual(k[2].map((t) => t.callback_data), ['t:2']); // belgilangan
+  assert.equal(k[1][1].text, '📞');
+  // eski ko'rinish o'zgarmagan
+  assert.deepEqual(tugmalar(belgi).inline_keyboard.map((q) => q.length), [2, 2, 2, 1]);
+  // xabardan tiklash yangi ko'rinishda ham ishlaydi
+  assert.deepEqual(xabardanTiklash({ text: xabarMatni(9, belgi), reply_markup: tugmalar(belgi, true) }).belgi, belgi);
+});
+
+test('qongiroqIndeksi va natija matni', () => {
+  assert.equal(qongiroqIndeksi('q:3'), 3);
+  assert.equal(qongiroqIndeksi('q:0'), null); // egaga qo'ng'iroq yo'q
+  assert.equal(qongiroqIndeksi('q:7'), null);
+  assert.equal(qongiroqIndeksi('t:3'), null);
+  assert.equal(qongiroqNatijaMatni(2, 'javob_berdi'), '📞 Gavhar: ✅ javob berdi');
+  assert.equal(qongiroqNatijaMatni(5, 'javob_bermadi'), '📞 Javohir: ❌ javob bermadi');
+  assert.equal(qongiroqNatijaMatni(5, 'nomalum'), '📞 Javohir: ⚠️ xato');
+});
+
+function qongiroqliBot(natija) {
+  const chaqiruvlar = [];
+  const api = async (method, p) => { chaqiruvlar.push({ method, p }); return method === 'sendMessage' ? { message_id: 700 } : true; };
+  const qilingan = [];
+  let tugat;
+  const tugadi = new Promise((r) => { tugat = r; });
+  const qongiroq = async (u) => {
+    qilingan.push(u);
+    if (natija instanceof Error) throw natija;
+    return { natija, izoh: '' };
+  };
+  const xatolar = [];
+  const bot = botYarat({ api, ombor: { oqi: boshHolat, yoz: () => {} }, hozir: () => tosh('2026-12-10', 9, 0), log: { error: (x) => xatolar.push(x) }, qongiroq });
+  const kut = async () => { for (let n = 0; n < 50 && !chaqiruvlar.some((c) => String(c.p.text).startsWith('📞 ') && c.method === 'sendMessage'); n++) await new Promise((r) => setTimeout(r, 2)); };
+  return { bot, chaqiruvlar, qilingan, xatolar, kut, tugat, tugadi };
+}
+
+test('oqim: ega 📞 bosadi — qo\'ng\'iroq fon rejimida, natija egaga xabar', async () => {
+  const s = qongiroqliBot('javob_berdi');
+  await s.bot.yangilanish(shaxsiy(0, '/start'));
+  await s.bot.vaqtniTekshir();
+  const nazorat = s.chaqiruvlar.find((c) => c.p.reply_markup);
+  assert.equal(nazorat.p.reply_markup.inline_keyboard[3][1].callback_data, 'q:3');
+  s.chaqiruvlar.length = 0;
+  await s.bot.yangilanish({ update_id: 90, callback_query: { id: 'c', from: EGA, data: 'q:3', message: { message_id: 700, chat: { id: 1000 } } } });
+  assert.equal(s.chaqiruvlar[0].method, 'answerCallbackQuery');
+  assert.equal(s.chaqiruvlar[0].p.text, '📞 Farruhjonga qo\'ng\'iroq qilinmoqda…');
+  await s.kut();
+  assert.deepEqual(s.qilingan, ['Farruhjon_mvp']);
+  const natija = s.chaqiruvlar.find((c) => c.method === 'sendMessage');
+  assert.deepEqual([natija.p.chat_id, natija.p.text], [1000, '📞 Farruhjon: ✅ javob berdi']);
+});
+
+test('oqim: begona 📞 bosolmaydi; xizmat yiqilsa — "xato" xabari, bot to\'xtamaydi', async () => {
+  const s = qongiroqliBot(new Error('fetch failed'));
+  await s.bot.yangilanish(shaxsiy(0, '/start'));
+  await s.bot.yangilanish({ update_id: 91, callback_query: { id: 'b', from: odam(2), data: 'q:3', message: { message_id: 700, chat: { id: 1002 } } } });
+  assert.deepEqual(s.qilingan, []);
+  s.chaqiruvlar.length = 0;
+  await s.bot.yangilanish({ update_id: 92, callback_query: { id: 'c', from: EGA, data: 'q:4', message: { message_id: 700, chat: { id: 1000 } } } });
+  await s.kut();
+  assert.equal(s.chaqiruvlar.find((c) => c.method === 'sendMessage').p.text, '📞 Muyassar: ⚠️ xato');
+  assert.match(s.xatolar[0], /qo'ng'iroq MuyassarBahodirova: fetch failed/);
+});
+
+test('oqim: qo\'ng\'iroqchi ulanmagan bo\'lsa 📞 tugmasi yo\'q va bosilsa rad etiladi', async () => {
+  const s = sinovBot(tosh('2026-12-10', 9, 0));
+  await s.bot.yangilanish(shaxsiy(0, '/start'));
+  await s.bot.vaqtniTekshir();
+  const k = s.chaqiruvlar.find((c) => c.p.reply_markup).p.reply_markup.inline_keyboard;
+  assert.ok(!k.flat().some((t) => t.callback_data.startsWith('q:')));
+  s.chaqiruvlar.length = 0;
+  await s.bot.yangilanish({ update_id: 93, callback_query: { id: 'c', from: EGA, data: 'q:3', message: { message_id: 101, chat: { id: 1000 } } } });
+  assert.equal(s.chaqiruvlar[0].p.text, "Qo'ng'iroq ulanmagan");
+});
+
+test('qongiroqMijozi: xizmatga to\'g\'ri so\'rov', async () => {
+  let so = null;
+  const m = qongiroqMijozi('http://127.0.0.1:8081', async (url, opt) => { so = { url, body: JSON.parse(opt.body) }; return { json: async () => ({ natija: 'band' }) }; });
+  assert.deepEqual(await m('Aslanova_Gavhar'), { natija: 'band' });
+  assert.deepEqual(so, { url: 'http://127.0.0.1:8081/qongiroq', body: { username: 'Aslanova_Gavhar' } });
+});

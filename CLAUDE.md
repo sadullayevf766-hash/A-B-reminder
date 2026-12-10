@@ -7,7 +7,7 @@
 | **Xato bo'lsa nima yo'qoladi** | eslatma kelmaydi yoki noto'g'ri odam belgilanadi (obro', ish tartibi) |
 | **Hajmi** | kichik — bitta bot, 7 kishi, tashqi kutubxonasiz |
 | **Tekshiruv buyrug'i** | to'liq va tez — `npm run verify` (~2 s) |
-| **Ichida nima bor** | `node --test` — vaqt, matn, tugma, ega tekshiruvi, soxta Telegram bilan oqim |
+| **Ichida nima bor** | `node --test` (bot) + `scripts/pytest.mjs` → Python unittest (`qongiroq/test_*.py`); `.venv` yo'q bo'lsa — qizil |
 | **Tekshiruv qayerda avtomat yuguradi** | aniqlanmagan — git va hooklar hali yo'q (HOLAT → ochiq savol) |
 | **Runtime tekshiruvi qanday** | botda Start → `/hozir` → ulanganlarga eslatma, egaga nazorat xabari; tugma bosilsa ✅ |
 | **Holat fayli** | `HOLAT.md`; saboqlar — `HOLAT.md` ichida |
@@ -22,7 +22,7 @@
 | **Beqaror testlar** | yo'q |
 | **Deploy qachon** | `main` ga push → Render o'zi deploy qiladi (autoDeploy); push — egasi ruxsati bilan |
 | **Commit sarlavhasi** | `F<n> · Faza-…` |
-| **Oxirgi yashil sana** | 2026-12-09 — `npm run verify` → 21 pass, 0 fail |
+| **Oxirgi yashil sana** | 2026-12-09 — `npm run verify` → 27 pass + Python 4 OK |
 
 ## C. QOIDALAR
 - Token faqat `.env` da (`BOT-TOKEN`), kodga yozilmaydi; `.env` va `data.json` — `.gitignore` da.
@@ -30,4 +30,5 @@
 - Ro'yxat, soatlar, ega — faqat `src/core.mjs` boshida.
 - Bepul reja (egasi qarori, 2026-12-09): fayl saqlanmaydi — xotira egasi chatidagi 📌 xabarda (`XOTIRA=telegram`), belgilar nazorat xabarining tugmalaridan tiklanadi. Kunduzi (05:30–23:15) o'zini o'zi uyg'otadi, ertalab — cron-job.org (GitHub jadvaliga ishonilmaydi: 2026-12-10 ishlamagan); kechasi uxlaydi: workspace'da 7 ta boshqa bepul servis bor, 750 soat umumiy.
 - Bot faqat BITTA joyda yuradi: ikki nusxa bir tokenda `getUpdates` qilsa, Telegram 409 beradi. Serverga o'tganda noutbukdagi to'xtatiladi.
+- Qo'ng'iroq: faqat egasi 📞 bosganda (avtomatik emas); `TG_SESSION` bir vaqtda bitta joyda; har odam bilan o'zaro kontakt.
 - Guruh yo'q (egasi qarori, 2026-12-09): har kishiga shaxsan yoziladi, egaga — nazorat xabari. Har kishi botga bir marta Start bosadi.

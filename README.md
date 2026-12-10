@@ -48,3 +48,17 @@ Kim ulansa, Fayzullaga «✅ <ism> botga ulandi» keladi. Ulanmaganlar nazorat x
   ulanganlar), `XOTIRA=telegram`.
 - Uyg'onish kechiksa ham, soat boshidan 30 daqiqagacha shu soat eslatmasi yuboriladi.
 - Bot bir vaqtda faqat bitta joyda ishlashi kerak — serverda yoqilganda noutbukdagini to'xtating.
+
+## 📞 Qo'ng'iroq (Telegram hisobidan)
+
+- Nazorat xabarida har belgilanmagan odam yonida **📞** tugmasi — Fayzulla bossa, qo'ng'iroqchi hisob o'sha odamga
+  Telegram orqali qo'ng'iroq qiladi va ovozni eshittiradi; natija («✅ javob berdi», «❌ javob bermadi», «⏳ band»…)
+  alohida xabar bo'lib keladi. Qo'ng'iroq — faqat bosilganda, avtomatik emas.
+- Qo'ng'iroqchi: `qongiroq/xizmat.py` (Python, py-tgcalls + Telethon), faqat `127.0.0.1:8081` da; bot unga
+  `QONGIROQ_URL` orqali murojaat qiladi. Serverda ikkalasi bitta Docker konteynerda (`Dockerfile`, `scripts/start.sh`).
+- Sirlar: `TG_API_ID`, `TG_API_HASH` (my.telegram.org), `TG_SESSION` (`qongiroq/kirish.py` yozadi) — faqat `.env` /
+  Render sozlamalarida. `TG_SESSION` bir vaqtda faqat BITTA joyda ishlatiladi (aks holda Telegram sessiyani o'chiradi).
+- Qo'ng'iroqchi hisob cheklangan: har bir odam bilan **o'zaro kontakt** bo'lishi shart.
+- Ovoz: `qongiroq/ovoz.pcm` — xom PCM s16le 48 kHz mono. Yangi ovozdan tayyorlash:
+  `ffmpeg -i ovoz.ogg -f s16le -ar 48000 -ac 1 qongiroq/ovoz.pcm`
+- Python muhiti (noutbukda): `py -m venv .venv` → `.venv\Scripts\pip install -r qongiroq/requirements.txt`.

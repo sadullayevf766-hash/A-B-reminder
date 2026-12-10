@@ -21,6 +21,10 @@
   ([3] Javob berildi, [4] Ovoz tugadi). Xulosa: o'zaro kontakt cheklovni chetlaydi, lekin kuchga kirishi kechikadi.
   Xato matnidagi «retrying will not help» bu holatda noto'g'ri chiqdi. Qoida: har odam bilan o'zaro kontakt.
 
+- 2026-12-10 — 📞 qo'ng'iroq qurildi: qongiroq/xizmat.py (127.0.0.1:8081) + bot 📞 tugmasi. Noutbukda jonli:
+  curl POST /qongiroq Fayzulla_Sadullayev → {"natija":"javob_berdi"} (15 s, xom PCM oxirigacha). verify → 27 pass + Py 4 OK;
+  mutatsiya 4/4 ushlandi. Docker konteyner hali yig'ilmagan (noutbukda Docker yo'q) — Render'da tekshiriladi.
+
 ## Keyingi
 1. 2026-12-11 06:00: cron-job.org uyg'otdi va eslatma ketdi — Render jurnali (05:00 atrofida instans start) + cron-job.org HISTORY.
 2. Hali ulanmagan 1 kishi — `/royxat` bilan aniqlash (6/7 ulangan, 2026-12-10).
