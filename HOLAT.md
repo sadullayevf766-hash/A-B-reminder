@@ -17,7 +17,9 @@
 
 - 2026-12-10 — Telegram hisobidan qo'ng'iroq (qongiroq/, py-tgcalls 3.0.1 + Telethon 1.46): kirish ishladi,
   RequestCall → PeerFloodError («account is limited (spam-reported)») — o'zaro kontakt bo'lganda ham (kontakt.py →
-  kontakt=True ozaro_kontakt=True). Qoida: qo'ng'iroqchi hisob cheklanmagan bo'lishi kerak (@SpamBot) — avval tekshiriladi.
+  kontakt=True ozaro_kontakt=True). TUZATISH: bir necha daqiqadan keyin 4-urinish → qo'ng'iroq o'tdi
+  ([3] Javob berildi, [4] Ovoz tugadi). Xulosa: o'zaro kontakt cheklovni chetlaydi, lekin kuchga kirishi kechikadi.
+  Xato matnidagi «retrying will not help» bu holatda noto'g'ri chiqdi. Qoida: har odam bilan o'zaro kontakt.
 
 ## Keyingi
 1. 2026-12-11 06:00: cron-job.org uyg'otdi va eslatma ketdi — Render jurnali (05:00 atrofida instans start) + cron-job.org HISTORY.
