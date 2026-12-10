@@ -25,6 +25,11 @@
   curl POST /qongiroq Fayzulla_Sadullayev → {"natija":"javob_berdi"} (15 s, xom PCM oxirigacha). verify → 27 pass + Py 4 OK;
   mutatsiya 4/4 ushlandi. Docker konteyner hali yig'ilmagan (noutbukda Docker yo'q) — Render'da tekshiriladi.
 
+- 2026-12-10 — Render'da qo'ng'iroq yoqildi (Docker'siz: Node servis, Build `sh scripts/build.sh`, Start
+  `sh scripts/start.sh`; mavjud servisda «Node» turini o'zgartirib bo'lmaydi). dep-dcd4chs0916s73bb92n0 live: Python 3.14.10,
+  «Build successful», «[qongiroq] tayyor: id 9058366185», «botga ulangan: 6/7», xato/409 yo'q.
+  Qoida: TG_SESSION endi serverda — noutbukda kirish/sinov/kontakt.py YURGIZILMAYDI (bir sessiya ikki joyda — o'chadi).
+
 ## Keyingi
 1. 2026-12-11 06:00: cron-job.org uyg'otdi va eslatma ketdi — Render jurnali (05:00 atrofida instans start) + cron-job.org HISTORY.
 2. Hali ulanmagan 1 kishi — `/royxat` bilan aniqlash (6/7 ulangan, 2026-12-10).
