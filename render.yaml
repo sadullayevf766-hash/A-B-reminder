@@ -2,7 +2,7 @@
 # Bepul web servis 15 daqiqa so'rovsiz uxlaydi va fayllari o'chadi, shuning uchun:
 #  - kunduzi (05:30–23:15 Toshkent) bot o'z manziliga har 10 daqiqada so'rov yuborib uyg'oq turadi; kechasi uxlaydi —
 #    workspace'ning 750 soatlik bepul limiti boshqa servislarga ham qolsin;
-#  - ertalabki uyg'otish va soatlik zaxira — .github/workflows/ping.yml (yopiq repo: oyiga ~600 Actions daqiqa);
+#  - ertalabki uyg'otish — cron-job.org (*/10 5-23 * * *, Asia/Tashkent); zaxira — .github/workflows/ping.yml;
 #  - xotira (kim ulangan, oxirgi eslatma) — egasi chatidagi qadalgan 📌 xabarda (XOTIRA=telegram).
 # Servis Render MCP orqali yaratilgan; bu fayl — sozlamaning yozma nusxasi.
 services:

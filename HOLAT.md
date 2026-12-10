@@ -1,19 +1,23 @@
 # Holat
-> **2026-12-09** · Bot Render bepul serverida ishlayapti (14:11 Toshkent dan), noutbukdagi to'xtatildi. Varaqa — `CLAUDE.md`.
+> **2026-12-10** · Bot Render bepul serverida; 10-dekabr 06:00 eslatmasi ketmadi (uyg'otish ishlamadi) → cron-job.org qo'shildi. Varaqa — `CLAUDE.md`.
 
 ## Hozir
 - Server: https://ab-reminder-bot.onrender.com (Render `srv-dcchl5nlot8c73cv1m40`, frankfurt, free), deploy `dep-dcchm7k9v7es73crr9gg` → live.
 - Xotira — egasi chatidagi «📌 Bot xotirasi» (`XOTIRA=telegram`); noutbuk `data.json` dan ko'chirildi: o'qib tekshirildi → oxirgi `2026-12-09 14`, 4/7 ulangan.
-- Uyg'oq turish: kunduzi o'zi (`RENDER_EXTERNAL_URL/health` har 10 daq, 05:30–23:15), ertalab va har soat — `.github/workflows/ping.yml`.
+- Uyg'oq turish: kunduzi o'zi (`RENDER_EXTERNAL_URL/health` har 10 daq, 05:30–23:15), ertalab — cron-job.org `*/10 5-23 * * *` (Asia/Tashkent, 2026-12-10 07:15 da qo'shildi); zaxira — `ping.yml`.
 - Faza-1: `npm run verify` → 21 pass, 0 fail. Mutatsiya: 8 ta himoya — har biri test bilan ushlangan.
 - Faza-2 (server, 09:11 UTC): jurnal — `[holat] botga ulangan: 4/7 · xotira: 📌 Telegram`, `[uyg'oq] ...`; `/health` → 200 `{"ok":true,...}`.
   Noutbuk to'xtaguncha 3 ta `409 Conflict` (09:11:28–09:11:51), keyin xato yo'q.
 - Noutbukdagi Faza-2 (13:39–13:45): /start, /hozir, tugma, bloklangan foydalanuvchi — ishladi.
 
+## Saboqlar
+- 2026-12-10 — 06:00 eslatmasi ketmadi. Jurnal: instans 05:02 da (noma'lum so'rov) uyg'ondi, ~05:17 da uxladi
+  (o'z-o'zini uyg'otish 05:30 dan); GitHub ping.yml 05:35–06:07 dagi 4 urinishdan birortasi servisni uyg'otmadi;
+  07:00 da qo'lda so'rov → 07:01 da eslatma ketdi. Qoida: uyg'otish GitHub jadvaliga ishonmaydi — cron-job.org.
+
 ## Keyingi
-1. 15:00 avtomatik eslatma serverdan kelganini tekshirish (jurnal + egasi Telegram'da).
-2. Ertaga 06:00: ertalabki uyg'otish ishlaganini tekshirish (GitHub Actions jurnali, Render jurnali).
-3. Oqilbek (@mehrigulbahodirovna), Javohir, Ozodbek Start bosadi; Farruhjon blokdan chiqaradi.
+1. 2026-12-11 06:00: cron-job.org uyg'otdi va eslatma ketdi — Render jurnali (05:00 atrofida instans start) + cron-job.org HISTORY.
+2. Hali ulanmagan 1 kishi — `/royxat` bilan aniqlash (6/7 ulangan, 2026-12-10).
 
 ## Qarorlar
 1. 2026-12-09 — egasi: «Guruhga emas… bot ularning o'zlariga yozib eslatib turishi kerak» → shaxsiy xabar.
@@ -28,7 +32,8 @@
 | Egaga nazorat xabari, belgilash | jonli ishlagan (noutbuk) | Faza-2 |
 | Ro'yxatga olish, /royxat, /hozir | jonli ishlagan (noutbuk) | Faza-2 |
 | Server, 📌 xotira, /health | ishlayapti | Faza-2 |
-| Ertalabki uyg'otish (ping.yml) | sinalmagan | — |
+| Ertalabki uyg'otish — cron-job.org | o'rnatildi, ertaga 06:00 da tekshiriladi | — |
+| Zaxira uyg'otish — ping.yml | 10-dekabr ertalab ishlamagan (sababi ko'rilmagan: repo yopiq) | — |
 
 ## Ochiq savollar (egasiga)
 1. Git muallif ismi `lobarrustamova494-art` — egasinikimi?

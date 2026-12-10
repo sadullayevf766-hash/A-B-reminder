@@ -17,7 +17,7 @@
 | **Xavfli amallar** | 6 kishiga xabar yuborish (jonli sinov), tokenni oshkor qilish |
 | **Xavfsizlik — muhim qismlar** | faqat ega belgilaydi (`egami`: username yoki saqlangan id) |
 | **Kutubxona auditi** | kerak emas — tashqi kutubxona yo'q |
-| **Jonli serverlar** | Render bepul web servis `ab-reminder-bot` (frankfurt); repo github.com/sadullayevf766-hash/A-B-reminder; ping — `.github/workflows/ping.yml` |
+| **Jonli serverlar** | Render bepul web servis `ab-reminder-bot` (frankfurt); repo github.com/sadullayevf766-hash/A-B-reminder; uyg'otish — cron-job.org (`*/10 5-23 * * *`, Asia/Tashkent), zaxira — `ping.yml` |
 | **Kuzatuv va kim javob beradi** | konsol jurnali (`[xato] ...`); javob — Fayzulla |
 | **Beqaror testlar** | yo'q |
 | **Deploy qachon** | `main` ga push → Render o'zi deploy qiladi (autoDeploy); push — egasi ruxsati bilan |
@@ -28,6 +28,6 @@
 - Token faqat `.env` da (`BOT-TOKEN`), kodga yozilmaydi; `.env` va `data.json` — `.gitignore` da.
 - Vaqt — doim `Asia/Tashkent` (`src/core.mjs` → `MINTAQA`), server mintaqasiga bog'liq emas.
 - Ro'yxat, soatlar, ega — faqat `src/core.mjs` boshida.
-- Bepul reja (egasi qarori, 2026-12-09): fayl saqlanmaydi — xotira egasi chatidagi 📌 xabarda (`XOTIRA=telegram`), belgilar nazorat xabarining tugmalaridan tiklanadi. Kunduzi (05:30–23:15) o'zini o'zi uyg'otadi, ertalab — `ping.yml`; kechasi uxlaydi: workspace'da 7 ta boshqa bepul servis bor, 750 soat umumiy.
+- Bepul reja (egasi qarori, 2026-12-09): fayl saqlanmaydi — xotira egasi chatidagi 📌 xabarda (`XOTIRA=telegram`), belgilar nazorat xabarining tugmalaridan tiklanadi. Kunduzi (05:30–23:15) o'zini o'zi uyg'otadi, ertalab — cron-job.org (GitHub jadvaliga ishonilmaydi: 2026-12-10 ishlamagan); kechasi uxlaydi: workspace'da 7 ta boshqa bepul servis bor, 750 soat umumiy.
 - Bot faqat BITTA joyda yuradi: ikki nusxa bir tokenda `getUpdates` qilsa, Telegram 409 beradi. Serverga o'tganda noutbukdagi to'xtatiladi.
 - Guruh yo'q (egasi qarori, 2026-12-09): har kishiga shaxsan yoziladi, egaga — nazorat xabari. Har kishi botga bir marta Start bosadi.
