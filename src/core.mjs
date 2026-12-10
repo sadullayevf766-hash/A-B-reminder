@@ -110,6 +110,8 @@ const NATIJA_MATNI = {
 
 // Guruh rejimida: soat boshidan shuncha daqiqa ichida A-B tashlamaganlarga bot o'zi qo'ng'iroq qiladi
 export const QONGIROQ_DAQIQA = 15;
+// H:45 dan keyin tashlangan A-B keyingi soatga ham hisoblanadi — oxirgi ishi keyingi soatgacha yozilgan bo'lsa
+export const KEYINGI_DAQIQA = 45;
 
 export const natijaMatni = (natija) => NATIJA_MATNI[natija] ?? NATIJA_MATNI.xato;
 
@@ -174,6 +176,8 @@ export const XOTIRA_BOSHI = '📌 Bot xotirasi';
 export function xotiraMatni(holat) {
   const q = [XOTIRA_BOSHI, `soat ${holat.oxirgiKalit ?? '-'}`, `ega ${holat.egaId ?? '-'}`];
   if (holat.guruhId) q.push(`guruh ${holat.guruhId}`);
+  const k = holat.keyingi;
+  if (k) q.push(`keyingi ${k.kalit} ${k.belgi.map((b) => (b ? 1 : 0)).join('')}`);
   const j = holat.joriy;
   if (j) {
     const yet = j.yetmadi?.length ? j.yetmadi.join(',') : '-';
@@ -185,7 +189,7 @@ export function xotiraMatni(holat) {
 
 export function xotiraOqi(matn) {
   if (typeof matn !== 'string' || !matn.startsWith(XOTIRA_BOSHI)) return null;
-  const natija = { oxirgiKalit: null, egaId: null, chatlar: {}, guruhId: null, joriy: null };
+  const natija = { oxirgiKalit: null, egaId: null, chatlar: {}, guruhId: null, joriy: null, keyingi: null };
   for (const qator of matn.split('\n').slice(1)) {
     const soat = /^soat (\d{4}-\d{2}-\d{2} \d{2})$/.exec(qator);
     if (soat) { natija.oxirgiKalit = soat[1]; continue; }
@@ -193,6 +197,11 @@ export function xotiraOqi(matn) {
     if (ega) { natija.egaId = Number(ega[1]); continue; }
     const guruh = /^guruh (-?\d+)$/.exec(qator);
     if (guruh) { natija.guruhId = Number(guruh[1]); continue; }
+    const kq = /^keyingi (\d{4}-\d{2}-\d{2} \d{2}) ([01]+)$/.exec(qator);
+    if (kq && kq[2].length === ODAMLAR.length) {
+      natija.keyingi = { kalit: kq[1], belgi: [...kq[2]].map((c) => c === '1') };
+      continue;
+    }
     const j = /^joriy (\d{4}-\d{2}-\d{2} (\d{2})) (\d+|-) ([01]+) ([\d,]+|-) ([01])$/.exec(qator);
     if (j && j[4].length === ODAMLAR.length) {
       natija.joriy = {

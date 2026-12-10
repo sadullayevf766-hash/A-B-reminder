@@ -5,7 +5,7 @@ import path from 'node:path';
 import {
   ODAMLAR, EGA, SOAT_BOSHI, SOAT_OXIRI, toshkentVaqti, eslatmaKaliti, egami, odamIndeksi,
   eslatmaMatni, xabarMatni, tugmalar, bosilganIndeks, buyruq, xabardanTiklash, xotiraMatni, xotiraOqi, uygoqVaqtmi,
-  qongiroqIndeksi, qongiroqNatijaMatni, natijaMatni, soatKaliti, QONGIROQ_DAQIQA,
+  qongiroqIndeksi, qongiroqNatijaMatni, natijaMatni, soatKaliti, QONGIROQ_DAQIQA, KEYINGI_DAQIQA,
 } from './core.mjs';
 import { abTahlil, abXatoMatni } from './ab.mjs';
 
@@ -16,7 +16,8 @@ const kalitU = (i) => ODAMLAR[i].u.toLowerCase();
 // ---------- Saqlash (data.json) ----------
 export function boshHolat() {
   // guruhId — A-B tashlanadigan guruh (/guruh bilan ulanadi); joriy — shu soat nazorati (xotirada saqlanadi)
-  return { chatlar: {}, egaId: null, oxirgiKalit: null, xabarlar: {}, guruhId: null, joriy: null };
+  // keyingi — nazorati hali chiqmagan soat uchun oldindan kelgan A-B belgilari
+  return { chatlar: {}, egaId: null, oxirgiKalit: null, xabarlar: {}, guruhId: null, joriy: null, keyingi: null };
 }
 
 // Serverga ko'chishda: data.json hali yo'q bo'lsa, ulanganlar BOSH_CHATLAR dan olinadi
@@ -72,6 +73,7 @@ export async function telegramOmbor(api, boshlangich, log = console) {
         oxirgiKalit: oqilgan.oxirgiKalit,
         guruhId: oqilgan.guruhId ?? null,
         joriy: oqilgan.joriy ?? null,
+        keyingi: oqilgan.keyingi ?? null,
       };
     }
   } catch (e) {
@@ -107,6 +109,7 @@ export async function telegramOmbor(api, boshlangich, log = console) {
       const nusxa = {
         chatlar: { ...h.chatlar }, egaId: h.egaId, oxirgiKalit: h.oxirgiKalit, guruhId: h.guruhId ?? null,
         joriy: j ? { ...j, belgi: [...j.belgi], yetmadi: [...(j.yetmadi ?? [])] } : null,
+        keyingi: h.keyingi ? { kalit: h.keyingi.kalit, belgi: [...h.keyingi.belgi] } : null,
       };
       const r = navbat.then(() => yozish(nusxa));
       navbat = r.catch(() => {});
@@ -196,6 +199,8 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
     const kalit = soatKaliti(hozir());
     const oldin = holat.joriy?.kalit === kalit ? holat.joriy : null;
     const belgi = oldin ? [...oldin.belgi] : ODAMLAR.map(() => false);
+    if (holat.keyingi?.kalit === kalit) holat.keyingi.belgi.forEach((b, i) => { if (b) belgi[i] = true; });
+    if (holat.keyingi && holat.keyingi.kalit <= kalit) holat.keyingi = null;
     const msg = await api('sendMessage', {
       chat_id: chat,
       text: xabarMatni(soat, belgi, yetmadi),
@@ -264,13 +269,19 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
     }
   }
 
-  // A-B qabul qilindi: shu soat nazoratida ✅ (eski soatniki — hisobga olinmaydi)
+  // A-B qabul qilindi: shu soat nazoratida ✅ (eski soatniki — hisobga olinmaydi).
+  // Nazorati hali chiqmagan soat (bot uxlagan yoki H:45 dan keyingi A-B) — "keyingi" ga, nazorat chiqqanda qo'shiladi.
   async function abQabul(i, kalit, soat) {
     if (soat < SOAT_BOSHI || soat > SOAT_OXIRI) return;
-    let j = holat.joriy;
+    const j = holat.joriy;
     if (j && j.kalit > kalit) return;
     if (!j || j.kalit < kalit) {
-      j = holat.joriy = { kalit, soat, msgId: null, belgi: ODAMLAR.map(() => false), yetmadi: [], qongiroq: false };
+      if (holat.keyingi && holat.keyingi.kalit > kalit) return;
+      if (!holat.keyingi || holat.keyingi.kalit < kalit) holat.keyingi = { kalit, belgi: ODAMLAR.map(() => false) };
+      if (holat.keyingi.belgi[i]) return;
+      holat.keyingi.belgi[i] = true;
+      saqla();
+      return;
     }
     if (j.belgi[i]) return;
     j.belgi[i] = true;
@@ -295,6 +306,10 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
     const r = abTahlil(m.text ?? m.caption, { sana: t.sana, soat: t.soat });
     if (!r.abmi) return;
     await abQabul(i, soatKaliti(sana), t.soat);
+    // H:45 dan keyin va oxirgi ish keyingi soatgacha yozilgan — keyingi soatga ham
+    if (t.daqiqa >= KEYINGI_DAQIQA && r.oxiri !== null && r.oxiri >= (t.soat + 1) * 60) {
+      await abQabul(i, soatKaliti(new Date(sana.getTime() + 3600_000)), t.soat + 1);
+    }
 
     const id = `${m.chat.id}:${m.message_id}`;
     const vaqt = `${t.soat}:${String(t.daqiqa).padStart(2, '0')}`;

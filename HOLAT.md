@@ -34,6 +34,9 @@
   H:15 avtomatik qo'ng'iroq, 📌 xotirada guruh va joriy soat. Egasi misollari: Fayzulla → «6:40–7:00 bo'sh»,
   Javohir → 6"00 va «11: 00», Ozodbek → xatosiz. verify → 49 pass + Py 4 OK; mutatsiya 15/15. Jonli test guruhda — hali yo'q.
 
+- 2026-12-10 — egasi: «HH:45 dan keyin tashlangan A-B keyingi soatga ham… oxirgi ishning nechchigacha yozilganiga
+  bog'liq» → holat.keyingi (📌 da saqlanadi), nazorat chiqqanda qo'shiladi. verify → 50 pass + Py 4 OK; mutatsiya 5/5.
+
 ## Keyingi
 1. 2026-12-11 06:00: cron-job.org uyg'otdi va eslatma ketdi — Render jurnali (05:00 atrofida instans start) + cron-job.org HISTORY.
 2. Hali ulanmagan 1 kishi — `/royxat` bilan aniqlash (6/7 ulangan, 2026-12-10).

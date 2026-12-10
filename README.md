@@ -69,7 +69,8 @@ Kim ulansa, Fayzullaga «✅ <ism> botga ulandi» keladi. Ulanmaganlar nazorat x
   `/guruh` yozadi → egaga «✅ Guruh ulandi». Boshqa guruhga o'tish — o'sha guruhda yana `/guruh`.
 - Bot guruhga **hech narsa yozmaydi**. Shaxsiy eslatmalar va nazorat xabari avvalgidek.
 - Xabar A-B hisoblanadi: sana + kamida bitta vaqt oralig'i (yoki sanasiz 3+ vaqt qatori). H:00 dan keyin tashlangan
-  A-B shu soat nazoratida o'zi ✅ bo'ladi (11:55 dagisi 12:00 uchun emas). Tahrir — qayta tekshiriladi, soat esa
+  A-B shu soat nazoratida o'zi ✅ bo'ladi. **H:45 dan keyin** tashlangan va oxirgi ishi keyingi soatgacha yozilgan A-B
+  keyingi soatga ham hisoblanadi (12:50 da «…-13:00» — 12:00 ga ham, 13:00 ga ham). Tahrir — qayta tekshiriladi, soat esa
   birinchi tashlangan payt bo'yicha.
 - Xato (sana, buzilgan vaqt, bo'shliq, ustma-ust, teskari oraliq, joriy soatgacha yozilmagan, ism yo'q) — o'sha odamga
   shaxsan; tuzatsa «✅ tuzatildi». Xatoli A-B ham «tashladi» hisoblanadi. Tekshiruv — `src/ab.mjs`.

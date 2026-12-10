@@ -104,10 +104,39 @@ test('guruh: begona guruh, ro\'yxatda yo\'q odam, oddiy suhbat — e\'tiborsiz',
   assert.equal(s.chaqiruvlar.length, 0);
 });
 
-test('guruh: oldingi soatda tashlangan A-B joriy soatga hisoblanmaydi', async () => {
+test('guruh: oldingi soat A-B — faqat H:45 dan keyin va oxirgi ish keyingi soatgacha yozilgan bo\'lsa hisoblanadi', async () => {
   const s = await tayyor();
-  await s.bot.yangilanish(guruhda(2, AB('Gavhar', '12:00'), tosh('2026-12-10', 11, 55)));
-  assert.equal(s.bot.holat().joriy.belgi[2], false);
+  const ab11 = (oxir) => `Gavhar\n10.12.2026\n10:00-11:00 a\n11:00-${oxir} b`;
+  await s.bot.yangilanish(guruhda(2, ab11('12:00'), tosh('2026-12-10', 11, 40))); // 11:45 dan oldin
+  await s.bot.yangilanish(guruhda(3, ab11('11:50'), tosh('2026-12-10', 11, 50))); // 12:00 gacha yozilmagan
+  assert.deepEqual(s.bot.holat().joriy.belgi, ODAMLAR.map(() => false));
+  await s.bot.yangilanish(guruhda(4, ab11('12:00'), tosh('2026-12-10', 11, 45))); // chegara: 11:45, 12:00 gacha
+  await s.bot.yangilanish(guruhda(6, ab11('12:30'), tosh('2026-12-10', 11, 58)));
+  assert.deepEqual(s.bot.holat().joriy.belgi, [false, false, false, false, true, false, true]);
+});
+
+test('guruh: 12:50 dagi A-B — 12:00 ga ham, 13:00 ga ham; 12:00 belgilari buzilmaydi', async () => {
+  const s = await tayyor();
+  await s.bot.yangilanish(guruhda(2, AB('Gavhar', '13:00'), tosh('2026-12-10', 12, 50)));
+  await s.bot.yangilanish(guruhda(3, AB('Farruhjon', '12:55'), tosh('2026-12-10', 12, 52))); // 13:00 gacha emas
+  await s.bot.yangilanish(guruhda(5, AB('Javohir', '13:00'), tosh('2026-12-10', 12, 30))); // 12:45 dan oldin
+  const j12 = s.bot.holat().joriy;
+  assert.equal(j12.kalit, '2026-12-10 12');
+  assert.deepEqual(j12.belgi, [false, false, true, true, false, true, false]);
+  assert.deepEqual(s.bot.holat().keyingi, { kalit: '2026-12-10 13', belgi: [false, false, true, false, false, false, false] });
+  assert.equal(s.saqlangan().keyingi.kalit, '2026-12-10 13');
+  s.soat.v = tosh('2026-12-10', 13, 0);
+  await s.bot.vaqtniTekshir();
+  const j13 = s.bot.holat().joriy;
+  assert.equal(j13.kalit, '2026-12-10 13');
+  assert.deepEqual(j13.belgi, [false, false, true, false, false, false, false]);
+  assert.equal(s.bot.holat().keyingi, null);
+  // 13:15 — Gavharga qo'ng'iroq yo'q
+  s.soat.v = tosh('2026-12-10', 13, 15);
+  await s.bot.vaqtniTekshir();
+  await s.bot.qongiroqJarayon();
+  assert.ok(!s.qilingan.includes('Aslanova_Gavhar'));
+  assert.ok(s.qilingan.includes('Farruhjon_mvp'));
 });
 
 test('guruh: A-B eslatmadan oldin kelsa (bot uxlagan) — eslatma chiqqanda ✅ saqlanadi', async () => {
@@ -115,7 +144,8 @@ test('guruh: A-B eslatmadan oldin kelsa (bot uxlagan) — eslatma chiqqanda ✅ 
   await s.bot.yangilanish(shaxsiy(0, '/start'));
   await s.bot.yangilanish(guruhda(0, '/guruh', tosh('2026-12-10', 12, 0)));
   await s.bot.yangilanish(guruhda(2, AB('Gavhar'), tosh('2026-12-10', 12, 1)));
-  assert.equal(s.bot.holat().joriy.msgId, null);
+  assert.equal(s.bot.holat().joriy, null);
+  assert.deepEqual(s.bot.holat().keyingi.belgi[2], true);
   await s.bot.vaqtniTekshir();
   const j = s.bot.holat().joriy;
   assert.equal(j.belgi[2], true);

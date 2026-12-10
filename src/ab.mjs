@@ -42,7 +42,7 @@ function soat12(daq, oldingi) {
 /**
  * @param {string} matn  xabar matni
  * @param {{sana: string, soat: number}} vaqt  xabar tashlangan payt (Toshkent): sana "YYYY-MM-DD", soat 0–23
- * @returns {{abmi: boolean, xatolar: string[]}}
+ * @returns {{abmi: boolean, xatolar: string[], oxiri?: number|null}}  oxiri — oxirgi ish tugashi (daqiqa)
  */
 export function abTahlil(matn, { sana, soat }) {
   const qatorlar = String(matn ?? '').split(/\r?\n/).map((q) => q.trim()).filter(Boolean);
@@ -107,7 +107,7 @@ export function abTahlil(matn, { sana, soat }) {
   if (kursor !== null && kursor < soat * 60) {
     xatolar.push(`${soat}:00 gacha yozilmagan (oxirgisi ${vaqtMatni(kursor)})`);
   }
-  return { abmi: true, xatolar };
+  return { abmi: true, xatolar, oxiri: kursor };
 }
 
 export function abXatoMatni(vaqt, xatolar) {

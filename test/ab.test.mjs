@@ -51,9 +51,9 @@ const JAVOHIR = `Jabborov Javohir
 11:00-12:00-create video`;
 
 test('A-B: egasining uchta haqiqiy misoli', () => {
-  assert.deepEqual(ab(FAYZULLA), { abmi: true, xatolar: ["6:40–7:00 bo'sh"] });
-  assert.deepEqual(ab(OZODBEK), { abmi: true, xatolar: [] });
-  assert.deepEqual(ab(JAVOHIR), { abmi: true, xatolar: ['6"00 — vaqt noto\'g\'ri yozilgan', "11: 00 — vaqt noto'g'ri yozilgan"] });
+  assert.deepEqual(ab(FAYZULLA), { abmi: true, xatolar: ["6:40–7:00 bo'sh"], oxiri: 13 * 60 });
+  assert.deepEqual(ab(OZODBEK), { abmi: true, xatolar: [], oxiri: 13 * 60 });
+  assert.deepEqual(ab(JAVOHIR), { abmi: true, xatolar: ['6"00 — vaqt noto\'g\'ri yozilgan', "11: 00 — vaqt noto'g'ri yozilgan"], oxiri: 12 * 60 });
 });
 
 test('A-B emas: oddiy suhbat, bitta vaqt, sanasiz bir-ikki vaqt', () => {
