@@ -108,6 +108,17 @@ const NATIJA_MATNI = {
   xato: '⚠️ xato',
 };
 
+// Guruh rejimida: soat boshidan shuncha daqiqa ichida A-B tashlamaganlarga bot o'zi qo'ng'iroq qiladi
+export const QONGIROQ_DAQIQA = 15;
+
+export const natijaMatni = (natija) => NATIJA_MATNI[natija] ?? NATIJA_MATNI.xato;
+
+// "2026-12-10 12" — soat kaliti (eslatma, nazorat va A-B shu bilan bog'lanadi)
+export function soatKaliti(date) {
+  const t = toshkentVaqti(date);
+  return `${t.sana} ${String(t.soat).padStart(2, '0')}`;
+}
+
 export function qongiroqNatijaMatni(i, natija) {
   return `📞 ${ODAMLAR[i].ism}: ${NATIJA_MATNI[natija] ?? NATIJA_MATNI.xato}`;
 }
@@ -125,12 +136,12 @@ export function buyruq(text) {
   return m ? m[1].toLowerCase() : null;
 }
 
-// Bepul serverda bot o'zini uyg'oq tutadigan oraliq: 05:30–23:15 (Toshkent). Kechasi uxlaydi —
+// Bepul serverda bot o'zini uyg'oq tutadigan oraliq: 05:30–23:30 (Toshkent; 23:15 qo'ng'iroqlari uchun). Kechasi uxlaydi —
 // Render'ning 750 soatlik umumiy bepul limiti boshqa servislarga ham qolsin.
 export function uygoqVaqtmi(date) {
   const t = toshkentVaqti(date);
   const d = t.soat * 60 + t.daqiqa;
-  return d >= 5 * 60 + 30 && d <= 23 * 60 + 15;
+  return d >= 5 * 60 + 30 && d <= 23 * 60 + 30;
 }
 
 // ---------- Nazorat xabarining o'zidan holatni tiklash ----------
@@ -159,20 +170,38 @@ export function xabardanTiklash(message) {
 // Bepul serverda fayl saqlanmaydi: kim ulangani va oxirgi eslatma — egasi chatidagi qadalgan xabarda.
 export const XOTIRA_BOSHI = '📌 Bot xotirasi';
 
+// joriy soat nazorati: "joriy 2026-12-10 12 <xabar id|-> <belgi 0101…> <yetmadi 3,5|-> <qo'ng'iroq 0|1>"
 export function xotiraMatni(holat) {
   const q = [XOTIRA_BOSHI, `soat ${holat.oxirgiKalit ?? '-'}`, `ega ${holat.egaId ?? '-'}`];
+  if (holat.guruhId) q.push(`guruh ${holat.guruhId}`);
+  const j = holat.joriy;
+  if (j) {
+    const yet = j.yetmadi?.length ? j.yetmadi.join(',') : '-';
+    q.push(`joriy ${j.kalit} ${j.msgId ?? '-'} ${j.belgi.map((b) => (b ? 1 : 0)).join('')} ${yet} ${j.qongiroq ? 1 : 0}`);
+  }
   for (const [u, chat] of Object.entries(holat.chatlar)) q.push(`${u} ${chat}`);
   return q.join('\n');
 }
 
 export function xotiraOqi(matn) {
   if (typeof matn !== 'string' || !matn.startsWith(XOTIRA_BOSHI)) return null;
-  const natija = { oxirgiKalit: null, egaId: null, chatlar: {} };
+  const natija = { oxirgiKalit: null, egaId: null, chatlar: {}, guruhId: null, joriy: null };
   for (const qator of matn.split('\n').slice(1)) {
     const soat = /^soat (\d{4}-\d{2}-\d{2} \d{2})$/.exec(qator);
     if (soat) { natija.oxirgiKalit = soat[1]; continue; }
     const ega = /^ega (-?\d+)$/.exec(qator);
     if (ega) { natija.egaId = Number(ega[1]); continue; }
+    const guruh = /^guruh (-?\d+)$/.exec(qator);
+    if (guruh) { natija.guruhId = Number(guruh[1]); continue; }
+    const j = /^joriy (\d{4}-\d{2}-\d{2} (\d{2})) (\d+|-) ([01]+) ([\d,]+|-) ([01])$/.exec(qator);
+    if (j && j[4].length === ODAMLAR.length) {
+      natija.joriy = {
+        kalit: j[1], soat: Number(j[2]), msgId: j[3] === '-' ? null : Number(j[3]),
+        belgi: [...j[4]].map((c) => c === '1'), yetmadi: j[5] === '-' ? [] : j[5].split(',').map(Number),
+        qongiroq: j[6] === '1',
+      };
+      continue;
+    }
     const odam = /^(\S+) (-?\d+)$/.exec(qator);
     if (odam && odamIndeksi(odam[1]) >= 0) natija.chatlar[odam[1].toLowerCase()] = Number(odam[2]);
   }

@@ -30,6 +30,10 @@
   «Build successful», «[qongiroq] tayyor: id 9058366185», «botga ulangan: 6/7», xato/409 yo'q.
   Qoida: TG_SESSION endi serverda — noutbukda kirish/sinov/kontakt.py YURGIZILMAYDI (bir sessiya ikki joyda — o'chadi).
 
+- 2026-12-10 — Guruh rejimi qurildi (src/ab.mjs + bot): /guruh, A-B → avtomatik ✅, xato shaxsan, tahrir,
+  H:15 avtomatik qo'ng'iroq, 📌 xotirada guruh va joriy soat. Egasi misollari: Fayzulla → «6:40–7:00 bo'sh»,
+  Javohir → 6"00 va «11: 00», Ozodbek → xatosiz. verify → 49 pass + Py 4 OK; mutatsiya 15/15. Jonli test guruhda — hali yo'q.
+
 ## Keyingi
 1. 2026-12-11 06:00: cron-job.org uyg'otdi va eslatma ketdi — Render jurnali (05:00 atrofida instans start) + cron-job.org HISTORY.
 2. Hali ulanmagan 1 kishi — `/royxat` bilan aniqlash (6/7 ulangan, 2026-12-10).

@@ -62,3 +62,15 @@ Kim ulansa, Fayzullaga «✅ <ism> botga ulandi» keladi. Ulanmaganlar nazorat x
 - Ovoz: `qongiroq/ovoz.pcm` — xom PCM s16le 48 kHz mono. Yangi ovozdan tayyorlash:
   `ffmpeg -i ovoz.ogg -f s16le -ar 48000 -ac 1 qongiroq/ovoz.pcm`
 - Python muhiti (noutbukda): `py -m venv .venv` → `.venv\Scripts\pip install -r qongiroq/requirements.txt`.
+
+## 👥 Guruh rejimi (A-B guruhdan o'qiladi)
+
+- Ulash: botni guruhga qo'shib **admin** qiling (aks holda oddiy xabarlarni ko'rmaydi), keyin guruhda Fayzulla
+  `/guruh` yozadi → egaga «✅ Guruh ulandi». Boshqa guruhga o'tish — o'sha guruhda yana `/guruh`.
+- Bot guruhga **hech narsa yozmaydi**. Shaxsiy eslatmalar va nazorat xabari avvalgidek.
+- Xabar A-B hisoblanadi: sana + kamida bitta vaqt oralig'i (yoki sanasiz 3+ vaqt qatori). H:00 dan keyin tashlangan
+  A-B shu soat nazoratida o'zi ✅ bo'ladi (11:55 dagisi 12:00 uchun emas). Tahrir — qayta tekshiriladi, soat esa
+  birinchi tashlangan payt bo'yicha.
+- Xato (sana, buzilgan vaqt, bo'shliq, ustma-ust, teskari oraliq, joriy soatgacha yozilmagan, ism yo'q) — o'sha odamga
+  shaxsan; tuzatsa «✅ tuzatildi». Xatoli A-B ham «tashladi» hisoblanadi. Tekshiruv — `src/ab.mjs`.
+- **H:15** da shu soat A-B tashlamaganlarga (ega ham) avtomatik qo'ng'iroq, soatiga bir marta; natija egaga bitta xabar.

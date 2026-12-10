@@ -298,11 +298,17 @@ test('xabardanTiklash: matn va tugmalardan belgi, soat, yetmadi', () => {
 });
 
 test('xotira: matnga yozish va qayta o\'qish', () => {
-  const h = { oxirgiKalit: '2026-12-09 14', egaId: 1000, chatlar: { fayzulla_sadullayev: 1000, aslanova_gavhar: 1002 } };
+  const h = { oxirgiKalit: '2026-12-09 14', egaId: 1000, chatlar: { fayzulla_sadullayev: 1000, aslanova_gavhar: 1002 }, guruhId: null, joriy: null };
   const m = xotiraMatni(h);
   assert.ok(m.startsWith('📌 Bot xotirasi'));
   assert.deepEqual(xotiraOqi(m), h);
-  assert.deepEqual(xotiraOqi(xotiraMatni({ oxirgiKalit: null, egaId: null, chatlar: {} })), { oxirgiKalit: null, egaId: null, chatlar: {} });
+  const bosh = { oxirgiKalit: null, egaId: null, chatlar: {}, guruhId: null, joriy: null };
+  assert.deepEqual(xotiraOqi(xotiraMatni(bosh)), bosh);
+  // guruh va joriy soat nazorati ham saqlanadi
+  const g = { ...h, guruhId: -1001234, joriy: { kalit: '2026-12-10 12', soat: 12, msgId: 900, belgi: [true, false, true, false, false, false, true], yetmadi: [3, 5], qongiroq: true } };
+  assert.deepEqual(xotiraOqi(xotiraMatni(g)), g);
+  const g2 = { ...g, joriy: { ...g.joriy, msgId: null, yetmadi: [], qongiroq: false } };
+  assert.deepEqual(xotiraOqi(xotiraMatni(g2)), g2);
   assert.equal(xotiraOqi('boshqa matn'), null);
   assert.deepEqual(xotiraOqi('📌 Bot xotirasi\nbegona 5\nfarruhjon_mvp 1003').chatlar, { farruhjon_mvp: 1003 });
 });
@@ -398,13 +404,13 @@ test('oqim: server qayta yongandan keyin eski nazorat xabaridagi tugma ishlaydi'
   assert.equal(tahrir.p.reply_markup.inline_keyboard[1][0].text, '✅ Gavhar');
 });
 
-test('uygoqVaqtmi: 05:30–23:15 Toshkent', async () => {
+test('uygoqVaqtmi: 05:30–23:30 Toshkent', async () => {
   const { uygoqVaqtmi } = await import('../src/core.mjs');
   assert.equal(uygoqVaqtmi(tosh('2026-12-09', 5, 29)), false);
   assert.equal(uygoqVaqtmi(tosh('2026-12-09', 5, 30)), true);
   assert.equal(uygoqVaqtmi(tosh('2026-12-09', 14, 0)), true);
-  assert.equal(uygoqVaqtmi(tosh('2026-12-09', 23, 15)), true);
-  assert.equal(uygoqVaqtmi(tosh('2026-12-09', 23, 16)), false);
+  assert.equal(uygoqVaqtmi(tosh('2026-12-09', 23, 30)), true);
+  assert.equal(uygoqVaqtmi(tosh('2026-12-09', 23, 31)), false);
   assert.equal(uygoqVaqtmi(tosh('2026-12-10', 2, 0)), false);
 });
 

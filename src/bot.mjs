@@ -5,8 +5,9 @@ import path from 'node:path';
 import {
   ODAMLAR, EGA, SOAT_BOSHI, SOAT_OXIRI, toshkentVaqti, eslatmaKaliti, egami, odamIndeksi,
   eslatmaMatni, xabarMatni, tugmalar, bosilganIndeks, buyruq, xabardanTiklash, xotiraMatni, xotiraOqi, uygoqVaqtmi,
-  qongiroqIndeksi, qongiroqNatijaMatni,
+  qongiroqIndeksi, qongiroqNatijaMatni, natijaMatni, soatKaliti, QONGIROQ_DAQIQA,
 } from './core.mjs';
+import { abTahlil, abXatoMatni } from './ab.mjs';
 
 const SAQLASH_KUN = 3;
 const EGA_INDEKS = odamIndeksi(EGA);
@@ -14,7 +15,8 @@ const kalitU = (i) => ODAMLAR[i].u.toLowerCase();
 
 // ---------- Saqlash (data.json) ----------
 export function boshHolat() {
-  return { chatlar: {}, egaId: null, oxirgiKalit: null, xabarlar: {} };
+  // guruhId — A-B tashlanadigan guruh (/guruh bilan ulanadi); joriy — shu soat nazorati (xotirada saqlanadi)
+  return { chatlar: {}, egaId: null, oxirgiKalit: null, xabarlar: {}, guruhId: null, joriy: null };
 }
 
 // Serverga ko'chishda: data.json hali yo'q bo'lsa, ulanganlar BOSH_CHATLAR dan olinadi
@@ -68,6 +70,8 @@ export async function telegramOmbor(api, boshlangich, log = console) {
         chatlar: { ...bosh.chatlar, ...oqilgan.chatlar },
         egaId: oqilgan.egaId ?? bosh.egaId,
         oxirgiKalit: oqilgan.oxirgiKalit,
+        guruhId: oqilgan.guruhId ?? null,
+        joriy: oqilgan.joriy ?? null,
       };
     }
   } catch (e) {
@@ -99,7 +103,11 @@ export async function telegramOmbor(api, boshlangich, log = console) {
     oqi: () => holat,
     // ketma-ket: bir vaqtda ikki tahrir to'qnashmasin; nusxa olinadi — keyingi o'zgarishlar aralashmasin
     yoz(h) {
-      const nusxa = { chatlar: { ...h.chatlar }, egaId: h.egaId, oxirgiKalit: h.oxirgiKalit };
+      const j = h.joriy;
+      const nusxa = {
+        chatlar: { ...h.chatlar }, egaId: h.egaId, oxirgiKalit: h.oxirgiKalit, guruhId: h.guruhId ?? null,
+        joriy: j ? { ...j, belgi: [...j.belgi], yetmadi: [...(j.yetmadi ?? [])] } : null,
+      };
       const r = navbat.then(() => yozish(nusxa));
       navbat = r.catch(() => {});
       return r;
@@ -150,6 +158,11 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
     if (r && typeof r.catch === 'function') r.catch((e) => log.error(`[xato] xotira saqlanmadi: ${e.message}`));
   };
   const egaChat = () => holat.chatlar[kalitU(EGA_INDEKS)] ?? null;
+  holat.xabarlar ??= {};
+  // xotiradan tiklangan joriy nazorat — tugma bosilganda ham, guruhdan A-B kelganda ham bitta obyekt
+  if (holat.joriy?.msgId) holat.xabarlar[holat.joriy.msgId] = Object.assign(holat.joriy, { vaqt: hozir().getTime() });
+  const abXato = new Set(); // xatoli A-B xabarlari: tahrirda tuzatilsa — "✅ tuzatildi"
+  let qongiroqJarayon = null;
 
   function eskilarniTozala() {
     const chegara = hozir().getTime() - SAQLASH_KUN * 24 * 3600 * 1000;
@@ -179,13 +192,18 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
       log.error('[xato] ega botga /start bosmagan — nazorat xabari yuborilmadi');
       return null;
     }
-    const belgi = ODAMLAR.map(() => false);
+    // shu soat uchun A-B eslatmadan oldin kelgan bo'lsa (bot uxlab qolgan) — belgilar saqlanadi
+    const kalit = soatKaliti(hozir());
+    const oldin = holat.joriy?.kalit === kalit ? holat.joriy : null;
+    const belgi = oldin ? [...oldin.belgi] : ODAMLAR.map(() => false);
     const msg = await api('sendMessage', {
       chat_id: chat,
       text: xabarMatni(soat, belgi, yetmadi),
       reply_markup: tugmalar(belgi, qongiroqBor),
     });
-    holat.xabarlar[msg.message_id] = { soat, belgi, yetmadi, vaqt: hozir().getTime() };
+    const x = { kalit, soat, msgId: msg.message_id, belgi, yetmadi, qongiroq: oldin?.qongiroq ?? false, vaqt: hozir().getTime() };
+    holat.xabarlar[msg.message_id] = x;
+    holat.joriy = x;
     eskilarniTozala();
     saqla();
     return msg.message_id;
@@ -193,17 +211,119 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
 
   async function vaqtniTekshir() {
     const kalit = eslatmaKaliti(hozir(), holat.oxirgiKalit);
-    if (!kalit) return false;
-    holat.oxirgiKalit = kalit; // avval belgilanadi: yuborish yiqilsa ham shu soat ikki marta yuborilmaydi
+    if (kalit) {
+      holat.oxirgiKalit = kalit; // avval belgilanadi: yuborish yiqilsa ham shu soat ikki marta yuborilmaydi
+      saqla();
+      await eslatmaYubor(toshkentVaqti(hozir()).soat);
+    }
+    qongiroqTekshir();
+    return Boolean(kalit);
+  }
+
+  // ---------- Guruh rejimi ----------
+  // H:15 da shu soat A-B tashlamaganlarga avtomatik qo'ng'iroq (guruh ulangan va qo'ng'iroqchi bor bo'lsa).
+  // Soatiga bir marta; natija egaga bitta xabar. Fon rejimida — bot boshqa ishlarni kutib qolmaydi.
+  function qongiroqTekshir() {
+    const j = holat.joriy;
+    if (!qongiroqBor || !holat.guruhId || !j?.msgId || j.qongiroq) return null;
+    if (soatKaliti(hozir()) !== j.kalit || toshkentVaqti(hozir()).daqiqa < QONGIROQ_DAQIQA) return null;
+    j.qongiroq = true; // avval belgilanadi: yiqilsa ham shu soat ikki marta qo'ng'iroq qilinmaydi
     saqla();
-    await eslatmaYubor(toshkentVaqti(hozir()).soat);
-    return true;
+    qongiroqJarayon = (async () => {
+      const qatorlar = [];
+      for (let i = 0; i < ODAMLAR.length; i++) {
+        if (j.belgi[i]) continue; // qo'ng'iroq navbatida turganda tashlagan bo'lsa ham — qo'ng'iroq yo'q
+        let natija;
+        try {
+          natija = (await qongiroq(ODAMLAR[i].u))?.natija ?? 'xato';
+        } catch (e) {
+          log.error(`[xato] qo'ng'iroq ${ODAMLAR[i].u}: ${e.message}`);
+          natija = 'xato';
+        }
+        qatorlar.push(`${ODAMLAR[i].ism}: ${natijaMatni(natija)}`);
+      }
+      const ec = egaChat();
+      if (qatorlar.length && ec) {
+        const sarlavha = `📞 ${String(j.soat).padStart(2, '0')}:${QONGIROQ_DAQIQA} · A-B tashlamaganlar`;
+        await api('sendMessage', { chat_id: ec, text: [sarlavha, ...qatorlar].join('\n') });
+      }
+    })().catch((e) => log.error(`[xato] avtomatik qo'ng'iroq: ${e.message}`));
+    return qongiroqJarayon;
+  }
+
+  async function nazoratYangila(x) {
+    if (!x.msgId || !egaChat()) return;
+    try {
+      await api('editMessageText', {
+        chat_id: egaChat(), message_id: x.msgId,
+        text: xabarMatni(x.soat, x.belgi, x.yetmadi ?? []),
+        reply_markup: tugmalar(x.belgi, qongiroqBor),
+      });
+    } catch (e) {
+      if (!String(e.description).includes('message is not modified')) log.error(`[xato] nazorat yangilanmadi: ${e.message}`);
+    }
+  }
+
+  // A-B qabul qilindi: shu soat nazoratida ✅ (eski soatniki — hisobga olinmaydi)
+  async function abQabul(i, kalit, soat) {
+    if (soat < SOAT_BOSHI || soat > SOAT_OXIRI) return;
+    let j = holat.joriy;
+    if (j && j.kalit > kalit) return;
+    if (!j || j.kalit < kalit) {
+      j = holat.joriy = { kalit, soat, msgId: null, belgi: ODAMLAR.map(() => false), yetmadi: [], qongiroq: false };
+    }
+    if (j.belgi[i]) return;
+    j.belgi[i] = true;
+    saqla();
+    await nazoratYangila(j);
+  }
+
+  async function guruhXabari(m, tahrir) {
+    if (!tahrir && buyruq(m.text) === 'guruh') {
+      if (!egami(m.from, holat.egaId)) return;
+      holat.guruhId = m.chat.id;
+      saqla();
+      const ec = egaChat();
+      if (ec) await yoz(ec, `✅ Guruh ulandi: ${m.chat.title ?? m.chat.id}`);
+      return;
+    }
+    if (!holat.guruhId || m.chat.id !== holat.guruhId) return;
+    const i = odamIndeksi(m.from?.username);
+    if (i < 0) return;
+    const sana = new Date(m.date * 1000); // tahrirda ham — birinchi tashlangan payt
+    const t = toshkentVaqti(sana);
+    const r = abTahlil(m.text ?? m.caption, { sana: t.sana, soat: t.soat });
+    if (!r.abmi) return;
+    await abQabul(i, soatKaliti(sana), t.soat);
+
+    const id = `${m.chat.id}:${m.message_id}`;
+    const vaqt = `${t.soat}:${String(t.daqiqa).padStart(2, '0')}`;
+    let matn = null;
+    if (r.xatolar.length) {
+      matn = abXatoMatni(vaqt, r.xatolar);
+      abXato.add(id);
+    } else if (tahrir && abXato.has(id)) {
+      matn = `✅ A-B (${vaqt}) tuzatildi`;
+      abXato.delete(id);
+    }
+    if (!matn) return;
+    const chat = holat.chatlar[kalitU(i)];
+    try {
+      if (!chat) throw new Error('botga ulanmagan');
+      await yoz(chat, matn);
+    } catch (e) {
+      log.error(`[xato] A-B xatosi ${ODAMLAR[i].u} ga yuborilmadi: ${e.message}`);
+      const ec = egaChat();
+      if (ec && ec !== chat) await yoz(ec, `${ODAMLAR[i].ism}ga yetmadi:\n${matn}`);
+    }
   }
 
   const yoz = (chat_id, text) => api('sendMessage', { chat_id, text });
 
-  async function xabar(m) {
-    if (m.chat?.type !== 'private') return; // faqat shaxsiy suhbat
+  async function xabar(m, tahrir = false) {
+    const tur = m.chat?.type;
+    if (tur === 'group' || tur === 'supergroup') return guruhXabari(m, tahrir);
+    if (tur !== 'private' || tahrir) return; // buyruqlar — faqat shaxsiy suhbatda
     const cmd = buyruq(m.text);
     if (!cmd) return;
     const ega = egami(m.from, holat.egaId);
@@ -295,13 +415,14 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
   async function yangilanish(u) {
     try {
       if (u.message) await xabar(u.message);
+      else if (u.edited_message) await xabar(u.edited_message, true);
       else if (u.callback_query) await tugmaBosildi(u.callback_query);
     } catch (e) {
       log.error(`[xato] yangilanish ${u.update_id}: ${e.message}`);
     }
   }
 
-  return { yangilanish, vaqtniTekshir, eslatmaYubor, holat: () => holat };
+  return { yangilanish, vaqtniTekshir, eslatmaYubor, holat: () => holat, qongiroqJarayon: () => qongiroqJarayon };
 }
 
 // ---------- Ishga tushirish ----------
@@ -401,7 +522,7 @@ async function main() {
       fetch(`${tashqiManzil}/health`, { signal: AbortSignal.timeout(30_000) })
         .catch((e) => console.error(`[xato] o'z-o'zini uyg'otish: ${e.message}`));
     }, 10 * 60_000);
-    console.log(`[uyg'oq] 05:30–23:15 · ${tashqiManzil}/health`);
+    console.log(`[uyg'oq] 05:30–23:30 · ${tashqiManzil}/health`);
   }
 
   // 📌 xabar hali yo'q bo'lsa — darhol yaratiladi (o'zgarmagan bo'lsa hech narsa qilmaydi)
@@ -416,7 +537,7 @@ async function main() {
   for (;;) {
     try {
       const yangi = await api('getUpdates', {
-        offset, timeout: 30, allowed_updates: ['message', 'callback_query'],
+        offset, timeout: 30, allowed_updates: ['message', 'edited_message', 'callback_query'],
       });
       oxirgiAloqa = Date.now();
       for (const u of yangi) {
