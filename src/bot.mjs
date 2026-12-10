@@ -238,6 +238,7 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
       const qatorlar = [];
       for (let i = 0; i < ODAMLAR.length; i++) {
         if (j.belgi[i]) continue; // qo'ng'iroq navbatida turganda tashlagan bo'lsa ham — qo'ng'iroq yo'q
+        if (!(await guruhdami(i))) continue; // guruhda yo'q odam u yerda A-B tashlay olmaydi — qo'ng'iroq yo'q
         let natija;
         try {
           natija = (await qongiroq(ODAMLAR[i].u))?.natija ?? 'xato';
@@ -254,6 +255,19 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
       }
     })().catch((e) => log.error(`[xato] avtomatik qo'ng'iroq: ${e.message}`));
     return qongiroqJarayon;
+  }
+
+  // Odam A-B guruhida bormi. Shaxsiy chat id = foydalanuvchi id; botga ulanmagan bo'lsa — tekshirib bo'lmaydi: yo'q deb olinadi.
+  async function guruhdami(i) {
+    const uid = holat.chatlar[kalitU(i)];
+    if (!uid) return false;
+    try {
+      const a = await api('getChatMember', { chat_id: holat.guruhId, user_id: uid });
+      return ['creator', 'administrator', 'member'].includes(a.status) || (a.status === 'restricted' && a.is_member);
+    } catch (e) {
+      log.error(`[xato] guruh a'zoligi ${ODAMLAR[i].u}: ${e.message}`);
+      return false;
+    }
   }
 
   async function nazoratYangila(x) {

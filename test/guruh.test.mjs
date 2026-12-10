@@ -15,11 +15,15 @@ const guruhda = (i, text, vaqt, { chat = GURUH, message_id = ++mid, tahrir = fal
 };
 const AB = (ism, oxir = '13:00') => `${ism}\n10.12.2026\n11:00-12:00 a\n12:00-${oxir} b`;
 
-function sinov(vaqt, { qongiroqNatija = 'javob_berdi', boshlangich = boshHolat, yiqiladi = [] } = {}) {
+function sinov(vaqt, { qongiroqNatija = 'javob_berdi', boshlangich = boshHolat, yiqiladi = [], azoEmas = [] } = {}) {
   const chaqiruvlar = [];
   let msgId = 100;
   const api = async (method, p) => {
     chaqiruvlar.push({ method, p });
+    if (method === 'getChatMember') {
+      if (azoEmas === 'xato') throw new Error('getChatMember: Bad Request: chat not found');
+      return { status: azoEmas.includes(p.user_id) ? 'left' : 'member' };
+    }
     return method === 'sendMessage' ? { message_id: ++msgId } : true;
   };
   const qilingan = [];
@@ -226,4 +230,33 @@ test('guruh: xotiradan tiklangan joriy nazorat — tugma va A-B bitta belgilarda
   // egasi tugma bilan bekor qilsa — o'sha obyekt
   await s.bot.yangilanish({ update_id: 9, callback_query: { id: 'c', from: odam(0), data: 't:2', message: { message_id: 900, chat: { id: 1000 } } } });
   assert.equal(s.bot.holat().joriy.belgi[2], false);
+});
+
+test('guruh: guruhda yo\'q odamga qo\'ng\'iroq qilinmaydi (test guruhda hamma yo\'q)', async () => {
+  const s = await tayyor(tosh('2026-12-10', 12, 0), { azoEmas: [1001, 1003, 1004, 1006] });
+  s.soat.v = tosh('2026-12-10', 12, 15);
+  await s.bot.vaqtniTekshir();
+  await s.bot.qongiroqJarayon();
+  assert.deepEqual(s.qilingan, ['Fayzulla_Sadullayev', 'Aslanova_Gavhar', 'jovohirjabborov']);
+  const tekshirilgan = s.chaqiruvlar.filter((c) => c.method === 'getChatMember').map((c) => [c.p.chat_id, c.p.user_id]);
+  assert.equal(tekshirilgan.length, 7);
+  assert.ok(tekshirilgan.every(([g]) => g === GURUH));
+});
+
+test('guruh: a\'zolikni tekshirib bo\'lmasa yoki botga ulanmagan — qo\'ng\'iroq yo\'q, xato jurnalda', async () => {
+  const s = await tayyor(tosh('2026-12-10', 12, 0), { azoEmas: 'xato' });
+  s.soat.v = tosh('2026-12-10', 12, 15);
+  await s.bot.vaqtniTekshir();
+  await s.bot.qongiroqJarayon();
+  assert.deepEqual(s.qilingan, []);
+  assert.match(s.xatolar.at(-1), /guruh a'zoligi .*chat not found/);
+
+  const s2 = sinov(tosh('2026-12-10', 12, 0));
+  await s2.bot.yangilanish(shaxsiy(0, '/start')); // faqat ega ulangan
+  await s2.bot.yangilanish(guruhda(0, '/guruh', tosh('2026-12-10', 12, 0)));
+  await s2.bot.vaqtniTekshir();
+  s2.soat.v = tosh('2026-12-10', 12, 15);
+  await s2.bot.vaqtniTekshir();
+  await s2.bot.qongiroqJarayon();
+  assert.deepEqual(s2.qilingan, ['Fayzulla_Sadullayev']);
 });
