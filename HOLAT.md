@@ -11,6 +11,8 @@
 - Noutbukdagi Faza-2 (13:39–13:45): /start, /hozir, tugma, bloklangan foydalanuvchi — ishladi.
 
 ## Saboqlar
+- 2026-12-11 — jurnal: Muyassar 2026-12-10 20:00 dan botni bloklagan («bot was blocked by the user») — 14 yolg'on xatodan
+  keyin bo'lishi mumkin; Gavharga qo'ng'iroq «PeerFlood» (kontakt o'zaro emas). Egasiga aytildi.
 - 2026-12-10 — asosiy guruhda Muyassar A-B'iga 14 ta yolg'on «bo'sh» xatosi ketdi: «5.45 to 5.55», «6.00 7.00»
   ajratgichlari va sanadan keyingi ism tanilmagan (tekshiruv faqat 3 misolda sinalgan edi). Tuzatildi → faqat 2 haqiqiy
   bo'shliq. Qoida: yangi odamning birinchi A-B'si — misol sifatida test/ab.test.mjs ga qo'shiladi.
@@ -54,6 +56,8 @@
 2. Hali ulanmagan 1 kishi — `/royxat` bilan aniqlash (6/7 ulangan, 2026-12-10).
 
 ## Qarorlar
+- 2026-12-11 — egasi: samaradorlik hisoboti eslatmasi 20:00–23:00 har yarim soatda, nazorat xabari (1b), 23:00 dan keyin
+  o'zi qo'ng'iroq qiladi (bot qilmaydi), ega ham eslatma oladi, hisobot tekshirilmaydi → `src/core.mjs` HISOBOT_*, `bot.mjs` hisobot*.
 1. 2026-12-09 — egasi: «Guruhga emas… bot ularning o'zlariga yozib eslatib turishi kerak» → shaxsiy xabar.
 2. 2026-12-09 — egasi: «Mehrigul ni Oqilbek deb o'zgartir, username ni o'zgartirma» → faqat `ism`.
 3. 2026-12-09 — egasi: «Bepul ishlatamiz» → Render free + 📌 xotira + kechasi uxlaydi.

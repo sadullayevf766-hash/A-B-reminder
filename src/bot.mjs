@@ -6,6 +6,8 @@ import {
   ODAMLAR, EGA, SOAT_BOSHI, SOAT_OXIRI, toshkentVaqti, eslatmaKaliti, egami, odamIndeksi,
   eslatmaMatni, xabarMatni, tugmalar, bosilganIndeks, buyruq, xabardanTiklash, xotiraMatni, xotiraOqi, uygoqVaqtmi,
   qongiroqIndeksi, qongiroqNatijaMatni, natijaMatni, soatKaliti, QONGIROQ_DAQIQA, KEYINGI_DAQIQA,
+  HISOBOT_VAQTLARI, hisobotKaliti, hisobotmi, hisobotEslatmaMatni, hisobotXabarMatni, hisobotYakunMatni, hisobotTugmalari,
+  hisobotIndeksi,
 } from './core.mjs';
 import { abTahlil, abXatoMatni } from './ab.mjs';
 
@@ -17,7 +19,11 @@ const kalitU = (i) => ODAMLAR[i].u.toLowerCase();
 export function boshHolat() {
   // guruhId — A-B tashlanadigan guruh (/guruh bilan ulanadi); joriy — shu soat nazorati (xotirada saqlanadi)
   // keyingi — nazorati hali chiqmagan soat uchun oldindan kelgan A-B belgilari
-  return { chatlar: {}, egaId: null, oxirgiKalit: null, xabarlar: {}, guruhId: null, joriy: null, keyingi: null };
+  // hisobot — bugungi samaradorlik hisoboti nazorati {sana, msgId, belgi, yetmadi}; oxirgiHisobot — oxirgi yarim soat kaliti
+  return {
+    chatlar: {}, egaId: null, oxirgiKalit: null, xabarlar: {}, guruhId: null, joriy: null, keyingi: null,
+    oxirgiHisobot: null, hisobot: null,
+  };
 }
 
 // Serverga ko'chishda: data.json hali yo'q bo'lsa, ulanganlar BOSH_CHATLAR dan olinadi
@@ -74,6 +80,8 @@ export async function telegramOmbor(api, boshlangich, log = console) {
         guruhId: oqilgan.guruhId ?? null,
         joriy: oqilgan.joriy ?? null,
         keyingi: oqilgan.keyingi ?? null,
+        oxirgiHisobot: oqilgan.oxirgiHisobot ?? null,
+        hisobot: oqilgan.hisobot ?? null,
       };
     }
   } catch (e) {
@@ -110,6 +118,8 @@ export async function telegramOmbor(api, boshlangich, log = console) {
         chatlar: { ...h.chatlar }, egaId: h.egaId, oxirgiKalit: h.oxirgiKalit, guruhId: h.guruhId ?? null,
         joriy: j ? { ...j, belgi: [...j.belgi], yetmadi: [...(j.yetmadi ?? [])] } : null,
         keyingi: h.keyingi ? { kalit: h.keyingi.kalit, belgi: [...h.keyingi.belgi] } : null,
+        oxirgiHisobot: h.oxirgiHisobot ?? null,
+        hisobot: h.hisobot ? { ...h.hisobot, belgi: [...h.hisobot.belgi], yetmadi: [...(h.hisobot.yetmadi ?? [])] } : null,
       };
       const r = navbat.then(() => yozish(nusxa));
       navbat = r.catch(() => {});
@@ -224,7 +234,72 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
       await eslatmaYubor(toshkentVaqti(hozir()).soat);
     }
     qongiroqTekshir();
+    await hisobotTekshir();
     return Boolean(kalit);
+  }
+
+  // ---------- Samaradorlik hisoboti ----------
+  // 20:00–23:00 har yarim soatda guruhga hisobot tashlamaganlarga (egaga ham) eslatma; egaga kuniga bitta nazorat
+  // xabari (20:00), keyin u joyida yangilanadi; 23:00 da egaga kim tashlamagani. Qo'ng'iroq yo'q (egasi, 2026-12-11).
+  const bugungiHisobot = (sana) => {
+    if (holat.hisobot?.sana !== sana) holat.hisobot = { sana, msgId: null, belgi: ODAMLAR.map(() => false), yetmadi: [] };
+    return holat.hisobot;
+  };
+
+  async function hisobotTekshir() {
+    const kalit = hisobotKaliti(hozir(), holat.oxirgiHisobot);
+    if (!kalit) return;
+    holat.oxirgiHisobot = kalit; // avval belgilanadi: yiqilsa ham shu yarim soat ikki marta yuborilmaydi
+    saqla();
+    const [sana, vaqt] = kalit.split(' ');
+    const h = bugungiHisobot(sana);
+    const yetmadi = [];
+    for (let i = 0; i < ODAMLAR.length; i++) {
+      if (h.belgi[i]) continue;
+      const chat = holat.chatlar[kalitU(i)];
+      if (!chat) { yetmadi.push(i); continue; }
+      try {
+        await yoz(chat, hisobotEslatmaMatni(vaqt));
+      } catch (e) {
+        yetmadi.push(i);
+        log.error(`[xato] hisobot eslatmasi ${ODAMLAR[i].u} ga yuborilmadi: ${e.message}`);
+      }
+    }
+    h.yetmadi = yetmadi;
+    const ec = egaChat();
+    if (!ec) { saqla(); return; }
+    if (!h.msgId) {
+      const msg = await api('sendMessage', {
+        chat_id: ec, text: hisobotXabarMatni(sana, h.belgi, yetmadi), reply_markup: hisobotTugmalari(h.belgi),
+      });
+      h.msgId = msg.message_id;
+    } else {
+      await hisobotYangila(h);
+    }
+    saqla();
+    if (vaqt === HISOBOT_VAQTLARI.at(-1)) await yoz(ec, hisobotYakunMatni(h.belgi));
+  }
+
+  async function hisobotYangila(h) {
+    if (!h.msgId || !egaChat()) return;
+    try {
+      await api('editMessageText', {
+        chat_id: egaChat(), message_id: h.msgId,
+        text: hisobotXabarMatni(h.sana, h.belgi, h.yetmadi ?? []), reply_markup: hisobotTugmalari(h.belgi),
+      });
+    } catch (e) {
+      if (!String(e.description).includes('message is not modified')) log.error(`[xato] hisobot nazorati yangilanmadi: ${e.message}`);
+    }
+  }
+
+  // Guruhdan hisobot keldi — shu kun nazoratida ✅ (20:00 dan oldin kelsa — eslatma unga bormaydi)
+  async function hisobotQabul(i, sana) {
+    if (holat.hisobot && holat.hisobot.sana > sana) return;
+    const h = bugungiHisobot(sana);
+    if (h.belgi[i]) return;
+    h.belgi[i] = true;
+    saqla();
+    await hisobotYangila(h);
   }
 
   // ---------- Guruh rejimi ----------
@@ -320,7 +395,10 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
     const sana = new Date(m.date * 1000); // tahrirda ham — birinchi tashlangan payt
     const t = toshkentVaqti(sana);
     const r = abTahlil(m.text ?? m.caption, { sana: t.sana, soat: t.soat });
-    if (!r.abmi) return;
+    if (!r.abmi) {
+      if (hisobotmi(m.text ?? m.caption)) await hisobotQabul(i, t.sana);
+      return;
+    }
     await abQabul(i, soatKaliti(sana), t.soat);
     // H:45 dan keyin va oxirgi ish keyingi soatgacha yozilgan — keyingi soatga ham.
     // Oxirgi soat (23:00) istisno: 22:00 dagi A-B 23:00 gacha yozilgan bo'lsa — vaqtidan qat'i nazar (egasi, 2026-12-10)
@@ -413,6 +491,27 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
         .then((natija) => api('sendMessage', { chat_id: egaChatId, text: qongiroqNatijaMatni(qi, natija) }))
         .catch((e) => log.error(`[xato] qo'ng'iroq natijasi yuborilmadi: ${e.message}`));
       return undefined;
+    }
+
+    const hi = hisobotIndeksi(q.data);
+    if (hi !== null) {
+      const h = holat.hisobot;
+      if (!h || h.msgId !== q.message?.message_id) return javob('Bu hisobot eskirgan');
+      h.belgi[hi] = !h.belgi[hi];
+      saqla();
+      try {
+        await api('editMessageText', {
+          chat_id: q.message.chat.id, message_id: h.msgId,
+          text: hisobotXabarMatni(h.sana, h.belgi, h.yetmadi ?? []), reply_markup: hisobotTugmalari(h.belgi),
+        });
+      } catch (e) {
+        if (!String(e.description).includes('message is not modified')) {
+          h.belgi[hi] = !h.belgi[hi];
+          saqla();
+          throw e;
+        }
+      }
+      return javob(`${ODAMLAR[hi].ism}: ${h.belgi[hi] ? '✅' : '⬜'}`);
     }
 
     const i = bosilganIndeks(q.data);

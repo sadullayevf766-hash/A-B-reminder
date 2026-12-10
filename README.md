@@ -76,3 +76,12 @@ Kim ulansa, Fayzullaga «✅ <ism> botga ulandi» keladi. Ulanmaganlar nazorat x
 - Xato (sana, buzilgan vaqt, bo'shliq, ustma-ust, teskari oraliq, joriy soatgacha yozilmagan, ism yo'q) — o'sha odamga
   shaxsan; tuzatsa «✅ tuzatildi». Xatoli A-B ham «tashladi» hisoblanadi. Tekshiruv — `src/ab.mjs`.
 - **H:15** da shu soat A-B tashlamaganlarga (ega ham) avtomatik qo'ng'iroq, soatiga bir marta; natija egaga bitta xabar.
+
+## 📊 Samaradorlik hisoboti (kechqurun)
+
+- **20:00, 20:30 … 23:00** — har yarim soatda guruhga hisobot tashlamaganlarga (Fayzulla ham) shaxsan:
+  «📊 SAMARADORLIK HISOBOTI / 🌙 21:30 · guruhga tashlang» — A-B eslatmasidan (⏰) bir qarashda farq qiladi.
+- Guruhdagi xabar hisobot hisoblanadi: ichida «KPI» yoki «Samaradorlik» (xato yozilgani — «Samadorlik» — ham) va A-B emas.
+  Hisobot tekshirilmaydi — faqat «tashladi». 20:00 dan oldin tashlagan bo'lsa — eslatma umuman bormaydi.
+- Egaga kuniga bitta nazorat xabari (20:00) — ✅/⬜ tugmalari bilan, guruhdan hisobot kelganda o'zi yangilanadi.
+  **23:00** da egaga: «Hisobot tashlamagan: …» — keyin ega o'zi qo'ng'iroq qiladi. Bot hisobot uchun qo'ng'iroq qilmaydi.

@@ -270,7 +270,7 @@ test('guruh: 22:05 da "…-23:00" — 23:00 ga ham; 23:00 eslatmasi va 23:15 qo\
   s.soat.v = tosh('2026-12-10', 23, 0);
   s.chaqiruvlar.length = 0;
   await s.bot.vaqtniTekshir();
-  const eslatmaOlgan = s.chaqiruvlar.filter((c) => c.method === 'sendMessage' && !c.p.reply_markup).map((c) => c.p.chat_id);
+  const eslatmaOlgan = s.chaqiruvlar.filter((c) => c.method === 'sendMessage' && c.p.text?.startsWith('⏰')).map((c) => c.p.chat_id);
   assert.ok(!eslatmaOlgan.includes(1002), 'Gavharga 23:00 eslatmasi bormasin');
   assert.ok(eslatmaOlgan.includes(1003));
   assert.equal(s.bot.holat().joriy.belgi[2], true);
@@ -293,6 +293,6 @@ test('eslatma: H:45 dagi A-B bilan oldindan ✅ bo\'lganga keyingi soat eslatmas
   s.soat.v = tosh('2026-12-10', 13, 0);
   s.chaqiruvlar.length = 0;
   await s.bot.vaqtniTekshir();
-  const olgan = s.chaqiruvlar.filter((c) => c.method === 'sendMessage' && !c.p.reply_markup).map((c) => c.p.chat_id);
+  const olgan = s.chaqiruvlar.filter((c) => c.method === 'sendMessage' && c.p.text?.startsWith('⏰')).map((c) => c.p.chat_id);
   assert.deepEqual(olgan, [1001, 1002, 1003, 1004, 1006]);
 });

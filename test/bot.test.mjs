@@ -298,17 +298,22 @@ test('xabardanTiklash: matn va tugmalardan belgi, soat, yetmadi', () => {
 });
 
 test('xotira: matnga yozish va qayta o\'qish', () => {
-  const h = { oxirgiKalit: '2026-12-09 14', egaId: 1000, chatlar: { fayzulla_sadullayev: 1000, aslanova_gavhar: 1002 }, guruhId: null, joriy: null, keyingi: null };
+  const h = { oxirgiKalit: '2026-12-09 14', egaId: 1000, chatlar: { fayzulla_sadullayev: 1000, aslanova_gavhar: 1002 }, guruhId: null, joriy: null, keyingi: null, oxirgiHisobot: null, hisobot: null };
   const m = xotiraMatni(h);
   assert.ok(m.startsWith('📌 Bot xotirasi'));
   assert.deepEqual(xotiraOqi(m), h);
-  const bosh = { oxirgiKalit: null, egaId: null, chatlar: {}, guruhId: null, joriy: null, keyingi: null };
+  const bosh = { oxirgiKalit: null, egaId: null, chatlar: {}, guruhId: null, joriy: null, keyingi: null, oxirgiHisobot: null, hisobot: null };
   assert.deepEqual(xotiraOqi(xotiraMatni(bosh)), bosh);
   // guruh va joriy soat nazorati ham saqlanadi
   const g = { ...h, guruhId: -1001234, joriy: { kalit: '2026-12-10 12', soat: 12, msgId: 900, belgi: [true, false, true, false, false, false, true], yetmadi: [3, 5], qongiroq: true } };
   assert.deepEqual(xotiraOqi(xotiraMatni(g)), g);
   const g2 = { ...g, joriy: { ...g.joriy, msgId: null, yetmadi: [], qongiroq: false }, keyingi: { kalit: '2026-12-10 13', belgi: [false, true, false, false, false, false, false] } };
   assert.deepEqual(xotiraOqi(xotiraMatni(g2)), g2);
+  // samaradorlik hisoboti nazorati ham saqlanadi
+  const g3 = { ...g2, oxirgiHisobot: '2026-12-10 21:30', hisobot: { sana: '2026-12-10', msgId: 950, belgi: [false, true, false, false, true, false, false], yetmadi: [4] } };
+  assert.deepEqual(xotiraOqi(xotiraMatni(g3)), g3);
+  const g4 = { ...g3, hisobot: { ...g3.hisobot, msgId: null, yetmadi: [] } };
+  assert.deepEqual(xotiraOqi(xotiraMatni(g4)), g4);
   assert.equal(xotiraOqi('boshqa matn'), null);
   assert.deepEqual(xotiraOqi('📌 Bot xotirasi\nbegona 5\nfarruhjon_mvp 1003').chatlar, { farruhjon_mvp: 1003 });
 });
