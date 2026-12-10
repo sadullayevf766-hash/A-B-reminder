@@ -37,6 +37,10 @@
 - 2026-12-10 — egasi: «HH:45 dan keyin tashlangan A-B keyingi soatga ham… oxirgi ishning nechchigacha yozilganiga
   bog'liq» → holat.keyingi (📌 da saqlanadi), nazorat chiqqanda qo'shiladi. verify → 50 pass + Py 4 OK; mutatsiya 5/5.
 
+- 2026-12-10 13:36 — guruh rejimi Render'da (dep-dcd68ee8bjmc73bfb1e0 live). Test guruh /guruh → «✅ Guruh ulandi»;
+  2 kishi A-B tashladi, xatolisiga xato shaxsan keldi (egasi). Jurnalda 13:36 dan keyin [xato] yo'q.
+  Hali: nazoratda avtomatik ✅ (14:00 dan), 14:15 avtomatik qo'ng'iroq, tahrir → «tuzatildi».
+
 ## Keyingi
 1. 2026-12-11 06:00: cron-job.org uyg'otdi va eslatma ketdi — Render jurnali (05:00 atrofida instans start) + cron-job.org HISTORY.
 2. Hali ulanmagan 1 kishi — `/royxat` bilan aniqlash (6/7 ulangan, 2026-12-10).
