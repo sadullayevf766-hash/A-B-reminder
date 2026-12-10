@@ -41,6 +41,10 @@
   2 kishi A-B tashladi, xatolisiga xato shaxsan keldi (egasi). Jurnalda 13:36 dan keyin [xato] yo'q.
   14:00 dan keyin (egasi): tahrir → «tuzatildi» keldi; 14:15 dan keyin avtomatik qo'ng'iroq bo'ldi.
 
+- 2026-12-10 — jonli (egasi): guruhda yo'q odamlarga qo'ng'iroq bormadi; rad etgan — «rad etdi» chiqdi; 6 kishi kontakt,
+  hammasi Start bosgan. Egasi: «22:00-23:00 deb yozgan bo'lsa, 23:00 dan keyin xabar yubormasin» → 23:00 istisnosi,
+  oldindan ✅ bo'lganga eslatma yo'q. verify → 55 pass + Py 4 OK; mutatsiya 3/3.
+
 ## Keyingi
 1. 2026-12-11 06:00: cron-job.org uyg'otdi va eslatma ketdi — Render jurnali (05:00 atrofida instans start) + cron-job.org HISTORY.
 2. Hali ulanmagan 1 kishi — `/royxat` bilan aniqlash (6/7 ulangan, 2026-12-10).

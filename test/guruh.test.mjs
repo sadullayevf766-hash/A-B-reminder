@@ -260,3 +260,39 @@ test('guruh: a\'zolikni tekshirib bo\'lmasa yoki botga ulanmagan — qo\'ng\'iro
   await s2.bot.qongiroqJarayon();
   assert.deepEqual(s2.qilingan, ['Fayzulla_Sadullayev']);
 });
+
+test('guruh: 22:05 da "…-23:00" — 23:00 ga ham; 23:00 eslatmasi va 23:15 qo\'ng\'iroq yo\'q', async () => {
+  const s = await tayyor(tosh('2026-12-10', 22, 0));
+  const ab22 = (oxir) => `Ism\n10.12.2026\n21:00-22:00 a\n22:00-${oxir} b`;
+  await s.bot.yangilanish(guruhda(2, ab22('23:00'), tosh('2026-12-10', 22, 5)));
+  await s.bot.yangilanish(guruhda(3, ab22('22:40'), tosh('2026-12-10', 22, 6))); // 23:00 gacha emas
+  assert.deepEqual(s.bot.holat().keyingi, { kalit: '2026-12-10 23', belgi: [false, false, true, false, false, false, false] });
+  s.soat.v = tosh('2026-12-10', 23, 0);
+  s.chaqiruvlar.length = 0;
+  await s.bot.vaqtniTekshir();
+  const eslatmaOlgan = s.chaqiruvlar.filter((c) => c.method === 'sendMessage' && !c.p.reply_markup).map((c) => c.p.chat_id);
+  assert.ok(!eslatmaOlgan.includes(1002), 'Gavharga 23:00 eslatmasi bormasin');
+  assert.ok(eslatmaOlgan.includes(1003));
+  assert.equal(s.bot.holat().joriy.belgi[2], true);
+  s.soat.v = tosh('2026-12-10', 23, 15);
+  await s.bot.vaqtniTekshir();
+  await s.bot.qongiroqJarayon();
+  assert.ok(!s.qilingan.includes('Aslanova_Gavhar'));
+  assert.ok(s.qilingan.includes('Farruhjon_mvp'));
+});
+
+test('guruh: boshqa soatlarda vaqtidan qat\'i nazar keyingi soatga o\'tmaydi (faqat 23:00 istisno)', async () => {
+  const s = await tayyor(tosh('2026-12-10', 12, 0));
+  await s.bot.yangilanish(guruhda(2, AB('Gavhar', '14:00'), tosh('2026-12-10', 12, 5)));
+  assert.equal(s.bot.holat().keyingi, null);
+});
+
+test('eslatma: H:45 dagi A-B bilan oldindan ✅ bo\'lganga keyingi soat eslatmasi bormaydi', async () => {
+  const s = await tayyor(tosh('2026-12-10', 12, 0));
+  await s.bot.yangilanish(guruhda(5, AB('Javohir', '13:00'), tosh('2026-12-10', 12, 50)));
+  s.soat.v = tosh('2026-12-10', 13, 0);
+  s.chaqiruvlar.length = 0;
+  await s.bot.vaqtniTekshir();
+  const olgan = s.chaqiruvlar.filter((c) => c.method === 'sendMessage' && !c.p.reply_markup).map((c) => c.p.chat_id);
+  assert.deepEqual(olgan, [1001, 1002, 1003, 1004, 1006]);
+});

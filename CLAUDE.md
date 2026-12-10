@@ -22,7 +22,7 @@
 | **Beqaror testlar** | yo'q |
 | **Deploy qachon** | `main` ga push → Render o'zi deploy qiladi (autoDeploy); push — egasi ruxsati bilan |
 | **Commit sarlavhasi** | `F<n> · Faza-…` |
-| **Oxirgi yashil sana** | 2026-12-10 — `npm run verify` → 50 pass + Python 4 OK |
+| **Oxirgi yashil sana** | 2026-12-10 — `npm run verify` → 55 pass + Python 4 OK |
 
 ## C. QOIDALAR
 - Token faqat `.env` da (`BOT-TOKEN`), kodga yozilmaydi; `.env` va `data.json` — `.gitignore` da.
@@ -33,4 +33,4 @@
 - Guruh rejimi (egasi, 2026-12-10): bot guruhga yozmaydi, A-B'ni o'qib ✅ qo'yadi; xato — shaxsan; H:15 da tashlamaganlarga avtomatik qo'ng'iroq (ega ham). Bo'shliq ham xato.
 - Qo'ng'iroq: 📞 bosilganda yoki guruh rejimida H:15 da; `TG_SESSION` bir vaqtda bitta joyda; har odam bilan o'zaro kontakt.
 - Eslatma — har kishiga shaxsan, egaga — nazorat xabari (2026-12-09); har kishi botga bir marta Start bosadi. Guruhga bot yozmaydi (2026-12-10).
-- A-B soati: H:00 dan keyin tashlangani — shu soatga; H:45 dan keyin va oxirgi ishi (H+1):00 gacha yozilgani — keyingi soatga ham (egasi, 2026-12-10).
+- A-B soati: H:00 dan keyin tashlangani — shu soatga; H:45 dan keyin va oxirgi ishi (H+1):00 gacha yozilgani — keyingi soatga ham; 22:00 dagi «…-23:00» — 23:00 ga vaqtidan qat'i nazar; oldindan ✅ bo'lganga eslatma yo'q (egasi, 2026-12-10).

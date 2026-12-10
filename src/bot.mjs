@@ -175,10 +175,17 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
   }
 
   async function eslatmaYubor(soat) {
+    // shu soat uchun A-B eslatmadan oldin kelgan bo'lsa (bot uxlagan, H:45 dan keyingi yoki 22:00 dagi "…-23:00") —
+    // belgilar saqlanadi va o'sha odamga eslatma yuborilmaydi
+    const kalit = soatKaliti(hozir());
+    const oldin = holat.joriy?.kalit === kalit ? holat.joriy : null;
+    const belgi = oldin ? [...oldin.belgi] : ODAMLAR.map(() => false);
+    if (holat.keyingi?.kalit === kalit) holat.keyingi.belgi.forEach((b, i) => { if (b) belgi[i] = true; });
+
     // 1) Har bir odamga shaxsan (ega o'z eslatmasini nazorat xabari sifatida oladi)
     const yetmadi = [];
     for (let i = 0; i < ODAMLAR.length; i++) {
-      if (i === EGA_INDEKS) continue;
+      if (i === EGA_INDEKS || belgi[i]) continue;
       const chat = holat.chatlar[kalitU(i)];
       if (!chat) { yetmadi.push(i); continue; }
       try {
@@ -195,12 +202,6 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
       log.error('[xato] ega botga /start bosmagan — nazorat xabari yuborilmadi');
       return null;
     }
-    // shu soat uchun A-B eslatmadan oldin kelgan bo'lsa (bot uxlab qolgan) — belgilar saqlanadi
-    const kalit = soatKaliti(hozir());
-    const oldin = holat.joriy?.kalit === kalit ? holat.joriy : null;
-    const belgi = oldin ? [...oldin.belgi] : ODAMLAR.map(() => false);
-    if (holat.keyingi?.kalit === kalit) holat.keyingi.belgi.forEach((b, i) => { if (b) belgi[i] = true; });
-    if (holat.keyingi && holat.keyingi.kalit <= kalit) holat.keyingi = null;
     const msg = await api('sendMessage', {
       chat_id: chat,
       text: xabarMatni(soat, belgi, yetmadi),
@@ -209,6 +210,7 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
     const x = { kalit, soat, msgId: msg.message_id, belgi, yetmadi, qongiroq: oldin?.qongiroq ?? false, vaqt: hozir().getTime() };
     holat.xabarlar[msg.message_id] = x;
     holat.joriy = x;
+    if (holat.keyingi && holat.keyingi.kalit <= kalit) holat.keyingi = null;
     eskilarniTozala();
     saqla();
     return msg.message_id;
@@ -320,8 +322,9 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
     const r = abTahlil(m.text ?? m.caption, { sana: t.sana, soat: t.soat });
     if (!r.abmi) return;
     await abQabul(i, soatKaliti(sana), t.soat);
-    // H:45 dan keyin va oxirgi ish keyingi soatgacha yozilgan — keyingi soatga ham
-    if (t.daqiqa >= KEYINGI_DAQIQA && r.oxiri !== null && r.oxiri >= (t.soat + 1) * 60) {
+    // H:45 dan keyin va oxirgi ish keyingi soatgacha yozilgan — keyingi soatga ham.
+    // Oxirgi soat (23:00) istisno: 22:00 dagi A-B 23:00 gacha yozilgan bo'lsa — vaqtidan qat'i nazar (egasi, 2026-12-10)
+    if ((t.daqiqa >= KEYINGI_DAQIQA || t.soat + 1 === SOAT_OXIRI) && r.oxiri !== null && r.oxiri >= (t.soat + 1) * 60) {
       await abQabul(i, soatKaliti(new Date(sana.getTime() + 3600_000)), t.soat + 1);
     }
 
