@@ -39,7 +39,7 @@
 
 - 2026-12-10 13:36 — guruh rejimi Render'da (dep-dcd68ee8bjmc73bfb1e0 live). Test guruh /guruh → «✅ Guruh ulandi»;
   2 kishi A-B tashladi, xatolisiga xato shaxsan keldi (egasi). Jurnalda 13:36 dan keyin [xato] yo'q.
-  Hali: nazoratda avtomatik ✅ (14:00 dan), 14:15 avtomatik qo'ng'iroq, tahrir → «tuzatildi».
+  14:00 dan keyin (egasi): tahrir → «tuzatildi» keldi; 14:15 dan keyin avtomatik qo'ng'iroq bo'ldi.
 
 ## Keyingi
 1. 2026-12-11 06:00: cron-job.org uyg'otdi va eslatma ketdi — Render jurnali (05:00 atrofida instans start) + cron-job.org HISTORY.
