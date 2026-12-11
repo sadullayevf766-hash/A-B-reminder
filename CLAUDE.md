@@ -22,7 +22,7 @@
 | **Beqaror testlar** | yo'q |
 | **Deploy qachon** | `main` ga push → Render o'zi deploy qiladi (autoDeploy); push — egasi ruxsati bilan |
 | **Commit sarlavhasi** | `F<n> · Faza-…` |
-| **Oxirgi yashil sana** | 2026-12-11 — `npm run verify` → 69 pass + Python 4 OK |
+| **Oxirgi yashil sana** | 2026-12-11 — `npm run verify` → 70 pass + Python 4 OK |
 
 ## C. QOIDALAR
 - Token faqat `.env` da (`BOT-TOKEN`), kodga yozilmaydi; `.env` va `data.json` — `.gitignore` da.
@@ -30,7 +30,7 @@
 - Ro'yxat, soatlar, ega — faqat `src/core.mjs` boshida.
 - Bepul reja (egasi qarori, 2026-12-09): fayl saqlanmaydi — xotira egasi chatidagi 📌 xabarda (`XOTIRA=telegram`), belgilar nazorat xabarining tugmalaridan tiklanadi. Kunduzi (05:30–23:30) o'zini o'zi uyg'otadi, ertalab — cron-job.org (GitHub jadvaliga ishonilmaydi: 2026-12-10 ishlamagan); kechasi uxlaydi: workspace'da 7 ta boshqa bepul servis bor, 750 soat umumiy.
 - Bot faqat BITTA joyda yuradi: ikki nusxa bir tokenda `getUpdates` qilsa, Telegram 409 beradi. Serverga o'tganda noutbukdagi to'xtatiladi.
-- Guruh rejimi (egasi, 2026-12-10): bot guruhga yozmaydi, A-B'ni o'qib ✅ qo'yadi; xato — shaxsan; H:15 da tashlamaganlarga avtomatik qo'ng'iroq (ega ham). Bo'shliq ham xato.
+- Guruh rejimi (egasi, 2026-12-10): bot guruhga yozmaydi, A-B'ni o'qib ✅ qo'yadi; xato — shaxsan; H:15 da tashlamaganlarga avtomatik qo'ng'iroq (ega ham), oxirgisi 22:15 — 23:15 da yo'q (egasi, 2026-12-11). Bo'shliq ham xato.
 - Qo'ng'iroq: 📞 bosilganda yoki guruh rejimida H:15 da; `TG_SESSION` bir vaqtda bitta joyda; har odam bilan o'zaro kontakt.
 - Eslatma — har kishiga shaxsan, egaga — nazorat xabari (2026-12-09); har kishi botga bir marta Start bosadi. Guruhga bot yozmaydi (2026-12-10).
 - Samaradorlik hisoboti (egasi, 2026-12-11): 20:00–23:00 har 30 daq tashlamaganlarga (ega ham) 📊 eslatma; guruhdan «KPI»/«Samaradorlik» bilan taniladi, tekshirilmaydi; egaga nazorat + 23:00 da kim tashlamagani; qo'ng'iroq yo'q.

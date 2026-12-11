@@ -261,7 +261,7 @@ test('guruh: a\'zolikni tekshirib bo\'lmasa yoki botga ulanmagan — qo\'ng\'iro
   assert.deepEqual(s2.qilingan, ['Fayzulla_Sadullayev']);
 });
 
-test('guruh: 22:05 da "…-23:00" — 23:00 ga ham; 23:00 eslatmasi va 23:15 qo\'ng\'iroq yo\'q', async () => {
+test('guruh: 22:05 da "…-23:00" — 23:00 ga ham; 23:00 eslatmasi yo\'q; 23:15 da hech kimga qo\'ng\'iroq yo\'q', async () => {
   const s = await tayyor(tosh('2026-12-10', 22, 0));
   const ab22 = (oxir) => `Ism\n10.12.2026\n21:00-22:00 a\n22:00-${oxir} b`;
   await s.bot.yangilanish(guruhda(2, ab22('23:00'), tosh('2026-12-10', 22, 5)));
@@ -276,9 +276,7 @@ test('guruh: 22:05 da "…-23:00" — 23:00 ga ham; 23:00 eslatmasi va 23:15 qo\
   assert.equal(s.bot.holat().joriy.belgi[2], true);
   s.soat.v = tosh('2026-12-10', 23, 15);
   await s.bot.vaqtniTekshir();
-  await s.bot.qongiroqJarayon();
-  assert.ok(!s.qilingan.includes('Aslanova_Gavhar'));
-  assert.ok(s.qilingan.includes('Farruhjon_mvp'));
+  assert.deepEqual(s.qilingan, [], '23:00 dan keyin avtomatik qo\'ng\'iroq yo\'q (egasi, 2026-12-11)');
 });
 
 test('guruh: boshqa soatlarda vaqtidan qat\'i nazar keyingi soatga o\'tmaydi (faqat 23:00 istisno)', async () => {
@@ -327,4 +325,21 @@ test('guruh: server soat o\'rtasida qayta yonsa — qo\'ng\'iroq 1 daqiqadan key
   await s.bot.vaqtniTekshir();
   await s.bot.qongiroqJarayon();
   assert.deepEqual(s.qilingan, ['Fayzulla_Sadullayev', 'Aslanova_Gavhar']);
+});
+
+test('guruh: oxirgi avtomatik qo\'ng\'iroq — 22:15; 23:15 da yo\'q, 📞 tugmasi esa ishlaydi', async () => {
+  const s = await tayyor(tosh('2026-12-10', 22, 0));
+  s.soat.v = tosh('2026-12-10', 22, 15);
+  await s.bot.vaqtniTekshir();
+  await s.bot.qongiroqJarayon();
+  assert.equal(s.qilingan.length, 7);
+  s.qilingan.length = 0;
+  s.soat.v = tosh('2026-12-10', 23, 0);
+  await s.bot.vaqtniTekshir();
+  s.soat.v = tosh('2026-12-10', 23, 20);
+  await s.bot.vaqtniTekshir();
+  assert.deepEqual(s.qilingan, []);
+  await s.bot.yangilanish({ update_id: 9, callback_query: { id: 'c', from: odam(0), data: 'q:3', message: { message_id: 1, chat: { id: 1000 } } } });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(s.qilingan, ['Farruhjon_mvp']);
 });

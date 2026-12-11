@@ -60,6 +60,7 @@
 2. Hali ulanmagan 1 kishi — `/royxat` bilan aniqlash (6/7 ulangan, 2026-12-10).
 
 ## Qarorlar
+- 2026-12-11 — egasi: «23:15 va 23:17 da telefon qilibdi. 22:15 dan keyin telefon qilmasin» → QONGIROQ_OXIRGI_SOAT = 22.
 - 2026-12-11 — egasi: samaradorlik hisoboti eslatmasi 20:00–23:00 har yarim soatda, nazorat xabari (1b), 23:00 dan keyin
   o'zi qo'ng'iroq qiladi (bot qilmaydi), ega ham eslatma oladi, hisobot tekshirilmaydi → `src/core.mjs` HISOBOT_*, `bot.mjs` hisobot*.
 1. 2026-12-09 — egasi: «Guruhga emas… bot ularning o'zlariga yozib eslatib turishi kerak» → shaxsiy xabar.

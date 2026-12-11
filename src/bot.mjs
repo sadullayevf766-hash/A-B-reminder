@@ -5,7 +5,7 @@ import path from 'node:path';
 import {
   ODAMLAR, EGA, SOAT_BOSHI, SOAT_OXIRI, toshkentVaqti, eslatmaKaliti, egami, odamIndeksi,
   eslatmaMatni, xabarMatni, tugmalar, bosilganIndeks, buyruq, xabardanTiklash, xotiraMatni, xotiraOqi, uygoqVaqtmi,
-  qongiroqIndeksi, qongiroqNatijaMatni, natijaMatni, soatKaliti, QONGIROQ_DAQIQA, KEYINGI_DAQIQA,
+  qongiroqIndeksi, qongiroqNatijaMatni, natijaMatni, soatKaliti, QONGIROQ_DAQIQA, KEYINGI_DAQIQA, QONGIROQ_OXIRGI_SOAT,
   HISOBOT_VAQTLARI, hisobotKaliti, hisobotmi, hisobotEslatmaMatni, hisobotXabarMatni, hisobotYakunMatni, hisobotTugmalari,
   hisobotIndeksi,
 } from './core.mjs';
@@ -314,6 +314,7 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
   function qongiroqTekshir() {
     const j = holat.joriy;
     if (!qongiroqBor || !holat.guruhId || !j?.msgId || j.qongiroq) return null;
+    if (j.soat > QONGIROQ_OXIRGI_SOAT) return null;
     if (soatKaliti(hozir()) !== j.kalit || toshkentVaqti(hozir()).daqiqa < QONGIROQ_DAQIQA) return null;
     // bot kech uyg'onsa (masalan 06:27) — eslatmadan keyin odamlarga ham 15 daqiqa; xotiradan tiklangan nazorat — soat boshidan
     const yuborildi = j.yuborildi ?? new Date(`${j.kalit.replace(' ', 'T')}:00:00+05:00`).getTime();

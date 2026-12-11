@@ -76,6 +76,7 @@ Kim ulansa, Fayzullaga «✅ <ism> botga ulandi» keladi. Ulanmaganlar nazorat x
 - Xato (sana, buzilgan vaqt, bo'shliq, ustma-ust, teskari oraliq, joriy soatgacha yozilmagan, ism yo'q) — o'sha odamga
   shaxsan; tuzatsa «✅ tuzatildi». Xatoli A-B ham «tashladi» hisoblanadi. Tekshiruv — `src/ab.mjs`.
 - **H:15** da shu soat A-B tashlamaganlarga (ega ham) avtomatik qo'ng'iroq, soatiga bir marta; natija egaga bitta xabar.
+  Oxirgisi **22:15** — 23:15 da avtomatik qo'ng'iroq yo'q (📞 tugmasi baribir ishlaydi).
 
 ## 📊 Samaradorlik hisoboti (kechqurun)
 

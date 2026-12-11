@@ -110,6 +110,8 @@ const NATIJA_MATNI = {
 
 // Guruh rejimida: soat boshidan shuncha daqiqa ichida A-B tashlamaganlarga bot o'zi qo'ng'iroq qiladi
 export const QONGIROQ_DAQIQA = 15;
+// Avtomatik qo'ng'iroq oxirgi marta 22:15 da; 23:00 dan keyin — yo'q (egasi, 2026-12-11)
+export const QONGIROQ_OXIRGI_SOAT = 22;
 // H:45 dan keyin tashlangan A-B keyingi soatga ham hisoblanadi — oxirgi ishi keyingi soatgacha yozilgan bo'lsa
 export const KEYINGI_DAQIQA = 45;
 
