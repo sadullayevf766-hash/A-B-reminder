@@ -296,3 +296,35 @@ test('eslatma: H:45 dagi A-B bilan oldindan ✅ bo\'lganga keyingi soat eslatmas
   const olgan = s.chaqiruvlar.filter((c) => c.method === 'sendMessage' && c.p.text?.startsWith('⏰')).map((c) => c.p.chat_id);
   assert.deepEqual(olgan, [1001, 1002, 1003, 1004, 1006]);
 });
+
+// 2026-12-11: bot 06:27 da uyg'ondi — 06:00 eslatmasi bilan bir soniyada hammaga qo'ng'iroq ketdi, xizmat hali tayyor emas edi
+test('guruh: kech uyg\'onsa — qo\'ng\'iroq eslatmadan 15 daqiqa keyin, darhol emas', async () => {
+  const s = await tayyor(tosh('2026-12-11', 6, 27));
+  assert.equal(s.qilingan.length, 0);
+  assert.equal(s.bot.qongiroqJarayon(), null);
+  s.soat.v = tosh('2026-12-11', 6, 41);
+  await s.bot.vaqtniTekshir();
+  assert.equal(s.bot.qongiroqJarayon(), null);
+  s.soat.v = tosh('2026-12-11', 6, 42);
+  await s.bot.vaqtniTekshir();
+  await s.bot.qongiroqJarayon();
+  assert.equal(s.qilingan.length, 7);
+});
+
+test('guruh: server soat o\'rtasida qayta yonsa — qo\'ng\'iroq 1 daqiqadan keyin (xizmat tayyor bo\'lsin)', async () => {
+  const boshlangich = () => ({
+    ...boshHolat(), egaId: 1000, guruhId: GURUH, oxirgiKalit: '2026-12-10 12',
+    chatlar: { fayzulla_sadullayev: 1000, aslanova_gavhar: 1002 },
+    joriy: { kalit: '2026-12-10 12', soat: 12, msgId: 900, belgi: ODAMLAR.map(() => false), yetmadi: [], qongiroq: false },
+  });
+  const s = sinov(tosh('2026-12-10', 12, 20), { boshlangich });
+  await s.bot.vaqtniTekshir();
+  assert.equal(s.bot.qongiroqJarayon(), null);
+  s.soat.v = new Date(tosh('2026-12-10', 12, 21).getTime() - 1000);
+  await s.bot.vaqtniTekshir();
+  assert.equal(s.bot.qongiroqJarayon(), null);
+  s.soat.v = tosh('2026-12-10', 12, 21);
+  await s.bot.vaqtniTekshir();
+  await s.bot.qongiroqJarayon();
+  assert.deepEqual(s.qilingan, ['Fayzulla_Sadullayev', 'Aslanova_Gavhar']);
+});

@@ -12,6 +12,7 @@ import {
 import { abTahlil, abXatoMatni } from './ab.mjs';
 
 const SAQLASH_KUN = 3;
+export const QONGIROQ_KUTISH_MS = 60_000;
 const EGA_INDEKS = odamIndeksi(EGA);
 const kalitU = (i) => ODAMLAR[i].u.toLowerCase();
 
@@ -176,6 +177,8 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
   if (holat.joriy?.msgId) holat.xabarlar[holat.joriy.msgId] = Object.assign(holat.joriy, { vaqt: hozir().getTime() });
   const abXato = new Set(); // xatoli A-B xabarlari: tahrirda tuzatilsa — "✅ tuzatildi"
   let qongiroqJarayon = null;
+  // qo'ng'iroqchi xizmat (Python) bot bilan birga ~20 s da tayyor bo'ladi — ishga tushgach shuncha kutiladi
+  const ishgaTushdi = hozir().getTime();
 
   function eskilarniTozala() {
     const chegara = hozir().getTime() - SAQLASH_KUN * 24 * 3600 * 1000;
@@ -217,7 +220,10 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
       text: xabarMatni(soat, belgi, yetmadi),
       reply_markup: tugmalar(belgi, qongiroqBor),
     });
-    const x = { kalit, soat, msgId: msg.message_id, belgi, yetmadi, qongiroq: oldin?.qongiroq ?? false, vaqt: hozir().getTime() };
+    const x = {
+      kalit, soat, msgId: msg.message_id, belgi, yetmadi, qongiroq: oldin?.qongiroq ?? false,
+      vaqt: hozir().getTime(), yuborildi: hozir().getTime(),
+    };
     holat.xabarlar[msg.message_id] = x;
     holat.joriy = x;
     if (holat.keyingi && holat.keyingi.kalit <= kalit) holat.keyingi = null;
@@ -309,6 +315,10 @@ export function botYarat({ api, ombor, hozir = () => new Date(), log = console, 
     const j = holat.joriy;
     if (!qongiroqBor || !holat.guruhId || !j?.msgId || j.qongiroq) return null;
     if (soatKaliti(hozir()) !== j.kalit || toshkentVaqti(hozir()).daqiqa < QONGIROQ_DAQIQA) return null;
+    // bot kech uyg'onsa (masalan 06:27) — eslatmadan keyin odamlarga ham 15 daqiqa; xotiradan tiklangan nazorat — soat boshidan
+    const yuborildi = j.yuborildi ?? new Date(`${j.kalit.replace(' ', 'T')}:00:00+05:00`).getTime();
+    if (hozir().getTime() - yuborildi < QONGIROQ_DAQIQA * 60_000) return null;
+    if (hozir().getTime() - ishgaTushdi < QONGIROQ_KUTISH_MS) return null;
     j.qongiroq = true; // avval belgilanadi: yiqilsa ham shu soat ikki marta qo'ng'iroq qilinmaydi
     saqla();
     qongiroqJarayon = (async () => {

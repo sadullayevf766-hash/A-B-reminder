@@ -22,7 +22,7 @@
 | **Beqaror testlar** | yo'q |
 | **Deploy qachon** | `main` ga push → Render o'zi deploy qiladi (autoDeploy); push — egasi ruxsati bilan |
 | **Commit sarlavhasi** | `F<n> · Faza-…` |
-| **Oxirgi yashil sana** | 2026-12-11 — `npm run verify` → 67 pass + Python 4 OK |
+| **Oxirgi yashil sana** | 2026-12-11 — `npm run verify` → 69 pass + Python 4 OK |
 
 ## C. QOIDALAR
 - Token faqat `.env` da (`BOT-TOKEN`), kodga yozilmaydi; `.env` va `data.json` — `.gitignore` da.

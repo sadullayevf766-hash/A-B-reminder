@@ -11,6 +11,10 @@
 - Noutbukdagi Faza-2 (13:39–13:45): /start, /hozir, tugma, bloklangan foydalanuvchi — ishladi.
 
 ## Saboqlar
+- 2026-12-11 06:27 — bot ertalab uyg'onmadi (Render jurnali: 2026-12-10 19:58Z dan 01:27Z gacha bo'sh — cron-job.org so'rovi
+  kelmagan, sababi cron-job.org tarixida ko'rilishi kerak); /health bilan qo'lda uyg'otildi → 06:00 eslatmasi 06:27 da ketdi,
+  lekin shu soniyada 7 ta qo'ng'iroq «fetch failed» (xizmat hali yonmagan). Tuzatildi: qo'ng'iroq eslatmadan ≥15 daq va
+  ishga tushgandan ≥1 daq keyin. Qoida: «vaqt keldimi» bilan birga «odamga vaqt berildimi» ham tekshiriladi.
 - 2026-12-11 — jurnal: Muyassar 2026-12-10 20:00 dan botni bloklagan («bot was blocked by the user») — 14 yolg'on xatodan
   keyin bo'lishi mumkin; Gavharga qo'ng'iroq «PeerFlood» (kontakt o'zaro emas). Egasiga aytildi.
 - 2026-12-10 — asosiy guruhda Muyassar A-B'iga 14 ta yolg'on «bo'sh» xatosi ketdi: «5.45 to 5.55», «6.00 7.00»
